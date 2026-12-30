@@ -12565,8 +12565,6 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 #choiceSheet .helper{ text-align:center; }
 /* 按鈕文字不換行。翻譯太長時 App 要自動縮小字級，最小 9pt（140pt 寬，希臘文最長） */
 #choiceContinueBtn{ white-space:nowrap; }
-#choiceContinueBtn .cost{ display:contents; }
-#choiceContinueBtn .cost[hidden]{ display:none; }
 /* 3. Mix & Match 說明：挑四件、按 Try on、一次穿上。6 秒一輪 */
 #helpSheet .help-body{ text-align:center; }
 #helpSheet .help-body h3{ font-size:13px; margin:12px 0 4px; }
@@ -12742,7 +12740,7 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
       </div>
       <div class="sheet-foot saveas-foot">
         <button type="button" class="btn-sec" data-do="closeChoice">Not now</button>
-        <button type="button" class="add-btn" id="choiceContinueBtn" data-do="chooseContinue">Split outfit<span class="cost"><span class="coin"></span><span>20</span></span></button>
+        <button type="button" class="add-btn" id="choiceContinueBtn" data-do="chooseContinue">Split outfit<span class="coin"></span><span>20</span></button>
       </div>
       
     </div>
@@ -25297,8 +25295,6 @@ window.createWardrobe=function(data,{host,template,leave}) {
   /* 兩個入口共用：source = { img: 要分析的照片, pieces: 會找到的單品, prompt: 生成時的描述 } */
   function askItems(source) {
     S.source = source;
-    /* prompt 生成時已經扣過 20 點，拆單品不再另外收（Maruko 2026-12-30）。上傳照片沒有生成費，照收 20 點 */
-    $('choiceContinueBtn').querySelector('.cost').hidden = !!source.prompt;
     $('scrim').classList.add('on');
     $('choiceSheet').classList.add('on');
   }
@@ -25308,10 +25304,9 @@ window.createWardrobe=function(data,{host,template,leave}) {
     if (!$('sheet').classList.contains('on') && !$('outfitSheet').classList.contains('on') && !$('helpSheet').classList.contains('on') && !$('detectSheet').classList.contains('on')) $('scrim').classList.remove('on');
   }
   function chooseContinue() {
-    if (!S.source.prompt) {
-      if (S.credits < 20) { toast('Not enough credits. Opens the credit store.'); return; }
-      S.credits -= 20;
-    }
+    /* 兩個入口拆單品都收 20 點；prompt 生成另外收過 20，所以整段共 40（Irene 2026-12-30 確認） */
+    if (S.credits < 20) { toast('Not enough credits. Opens the credit store.'); return; }
+    S.credits -= 20;
     /* 分析的進度動畫疊在這張照片本身上（Save as sheet 裡的 overlay），不是疊在 preview photo 上 */
     $('uploadAnalyzePhoto').src = imgUrl(S.source.img);
     runProgress(['Analyzing your photo…'], function () {
