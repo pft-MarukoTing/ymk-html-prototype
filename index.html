@@ -25329,7 +25329,9 @@ window.createWardrobe=function(data,{host,template,leave}) {
     var pieces = S.source.pieces, title = itemCount(pieces.length) + ' found';
     root.querySelector('#detectSheet .sheet-head .t').textContent = title;
     $('detectSheet').setAttribute('aria-label', title);
-    $('detectHelper').textContent = 'Choose the items to add to My Wardrobe.';
+    /* 2026-12-30 Maruko：這頁只改標題，內文和按鈕維持原本的字 */
+    $('detectHelper').textContent = (S.source.prompt ? 'Outfit saved to My Wardrobe.' : 'We found ' + itemCount(pieces.length) + ' in this photo.')
+      + ' Save items separately to mix and match with your other clothes.';
     var g = $('detectGrid'); g.innerHTML = '';
     pieces.forEach(function (key) {
       var c = CATALOG[key], kept = S.detectKeep[key];
@@ -25343,7 +25345,7 @@ window.createWardrobe=function(data,{host,template,leave}) {
     });
     var n = pieces.filter(function (k) { return S.detectKeep[k]; }).length;
     $('detectAddBtn').disabled = !n;
-    $('detectAddBtn').textContent = n ? 'Add ' + itemCount(n) : 'Add items';
+    $('detectAddBtn').textContent = 'Add to wardrobe';
   }
   function closeDetect() {
     $('detectSheet').classList.remove('on');
