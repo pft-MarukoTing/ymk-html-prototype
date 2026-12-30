@@ -12467,7 +12467,9 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 /* (1) 面板高度：原本寫死 62%（= 430），比 Figma 的 412 高 18。
        Figma 是「卡在照片區正下方」：44（status）+ 38（top bar）+ 200（view）= 282，
        改成用 top 釘住，高度自己擐到底，換機型也不會跡掉。 */
-#detectSheet{ top:calc(var(--safe-top) + 238px); height:auto; }
+/* 高度跟著單品列數走（2026-12-30 Maruko）。最高放得下 3 排，一套最多 9 件；真的更多才在面板裡捲 */
+#detectSheet{ top:auto; height:auto; max-height:calc(100% - var(--safe-top) - 210px); }
+#detectSheet .sheet-body{ flex:0 1 auto; padding-bottom:12px; }
 /* (2) 縮圖不要被裁：素材是去背／白底商品圖，cover 會把衣服切掉，
        和選圖頁、Outfit 面板一致改成 contain。 */
 #detectGrid .o-cell .box{ width:70px; height:67px; border:0; }   /* 圖片區 = 88 - 21（文字帶），
