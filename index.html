@@ -1082,7 +1082,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .duo.landscape .actions { padding-right:0 }
 .duo.landscape .actions span br,.duo-portrait .actions span br { display:none }
 .duo-portrait #screen .tiles { grid-template-columns:repeat(8,var(--tileWidth)); padding-block:8px 18px }
-.duo-portrait .tiles:not(.filtered) button { grid-area:var(--portrait-cell) }
+.duo-portrait .tiles button { grid-area:var(--portrait-cell,auto) }
 /* Duo tiles are not on the 320 scale, so the filter follows the tile width (57 at 320). */
 .duo .quick-start { --qs:calc(var(--tileWidth) / 57) }
 .duo.landscape .quick-start { margin:0 0 4px 20px }
@@ -20592,11 +20592,7 @@ function nextBanner(data,current) {
   const keys=Object.keys(data.banners);
   return keys[(keys.indexOf(current)+1)%keys.length];
 }
-// Hidden since 2026-12-30 until the rows and the tab color are decided.
-// Set to true to bring the Quick Start row back, or preview it with ?quickstart=1.
-const QUICK_START=false;
 window.createLauncher = function(data,{icon,image,button,pressed,extras,getLayout}) {
-  const quickStart=QUICK_START || new URLSearchParams(location.search).get('quickstart')==='1';
   const archive=window.archiveView(data,{icon,image,button,pressed,extras,getLayout});
   const attributes=disabled=>disabled ? 'disabled' : '';
   const video=(card,autoplay=true)=>`<video muted loop playsinline ${autoplay?'autoplay':'controls'} poster="${card[2]}" src="${card[3]}"></video>`;
@@ -20638,8 +20634,9 @@ window.createLauncher = function(data,{icon,image,button,pressed,extras,getLayou
     // LauncherTilesDataGenerator.m:283–302,347–352. Both tablet orientations
     // wrap this same sequence, including Redness just before See All.
     let tiles=data.tiles.map((tile,i)=>[data.shortcuts[i],...tile]);
-    // Only phone and Duo have the Photo / Video filter. iPad keeps the live grid.
-    const filter=quickStart && !pad;
+    // Quick Start, the Photo / Video filter on phone and Duo. Hidden until its
+    // colour is decided: set YMKCatalog.quickStart to true to show it again.
+    const filter=!pad && data.quickStart===true;
     if (filter) {
       const videos=data.videoTiles.map(([id])=>id).filter(id=>id!=='all');
       tiles=s.launcher.grid==='Video' ? data.videoTiles : tiles.filter(([id])=>!videos.includes(id));
@@ -20661,18 +20658,18 @@ window.createLauncher = function(data,{icon,image,button,pressed,extras,getLayou
       </div>
       ${filter ? `<div class="quick-start"><h3>Quick Start</h3><div>${['Photo','Video'].map(id=>
         button('grid:'+id,id,id,pressed(id===s.launcher.grid))).join('')}</div></div>` : ''}
-      <div class="tiles strip${filter?' filtered':''}" data-scroll="tiles" data-metric="tileGap tileRowGap">
+      <div class="tiles strip" data-scroll="tiles" data-metric="tileGap tileRowGap">
         ${tiles.map(([id,name,src,badge],i)=>{
-          // The phone inventory is row-major. UIKit reads down each column
-          // before wrapping the same shortcuts into two portrait rows.
+          // Without the filter, UIKit reads down each phone column before
+          // wrapping the same shortcuts into two Duo portrait rows.
           const index=i%5*3+Math.floor(i/5);
-          const portraitCell=id==='all'?'2 / 8':`${index%2+1} / ${Math.floor(index/2)+1}`;
+          const cell=filter?'auto':id==='all'?'2 / 8':`${index%2+1} / ${Math.floor(index/2)+1}`;
           const title=({'See All':'See All<br>('+Object.values(data.allFeatures).flat().filter(id=>visible(s,id)).length+')','Face Retouch':'Face<br>Retouch','Video Retouch':'Video<br>Retouch',
             'Image to Video':'Image to<br>Video','Group Video':'Group<br>Video','Video Enhance':'Video<br>Enhance','Photo Enhance':'Photo<br>Enhance','Hair Retouch':'Hair<br>Retouch'})[name] || name;
           // LauncherTileCellNew.m:97–104 keeps HOT independent of the NEW read state.
           const showBadge=badge==='hot' || (badge && !s.launcher.seen.includes(id));
           return button('launch:'+id,name,`<i>${image(src)}</i>`+
-            (showBadge ? image(data.badges[badge]) : '')+title,`data-metric="tileWidth tileHeight tileFont" style="--portrait-cell:${portraitCell}"`);
+            (showBadge ? image(data.badges[badge]) : '')+title,`data-metric="tileWidth tileHeight tileFont" style="--portrait-cell:${cell}"`);
         }).join('')}
       </div>`;
   }
