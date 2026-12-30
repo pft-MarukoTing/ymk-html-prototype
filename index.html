@@ -12540,7 +12540,7 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 
 /* 混搭模式不適用的分頁：打灰且不可按（2026-12-16 Sophie）。
    底色維持白、只降文字對比，和選中的粉底實心分頁不會混淆。 */
-.tabs .tab.off{ color:rgba(0,0,0,.25); background:transparent; pointer-events:none; }
+.tabs .tab.off{ color:rgba(0,0,0,.25); background:transparent; }
 /* 面板把手：點一下或往上拉，衣櫃面板蓋上照片（照片區高度 200 → 0）；再點或往下拉收回 */
 .stage{ height:var(--stage-h,200px); transition:height .28s ease; }
 .stage.dragging{ transition:none; }
@@ -24702,11 +24702,11 @@ window.createWardrobe=function(data,{host,template,leave}) {
     TABS.forEach(function (name) {
       /* Mix & Match 只吃 My Wardrobe 的單品。分頁列整排留著（2026-12-16 Sophie）——
          上一版把其他分頁 return 掉，整排只剩一顆，看起來像壞掉。
-         改成打灰＋不可按：排版不跳，也看得出「現在只能混 My Wardrobe」。 */
+         改成打灰：排版不跳，也看得出「現在只能混 My Wardrobe」。點了不切換，只跳提示（2026-12-30 Maruko）。 */
       var off = (S.mode === 'mix' && name !== 'My Wardrobe');
       var b = el('button', 'tab' + (S.tab === name ? ' on' : '') + (off ? ' off' : ''), name);
       b.type = 'button'; b.setAttribute('role', 'tab');
-      if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+      if (off) { b.setAttribute('aria-disabled', 'true'); b.onclick = function () { toast('Turn off Mix & Match to use these styles.'); }; }
       else b.onclick = function () { tabClickAt = Date.now(); S.tab = name; renderTabs(); renderFilter(); scrollToSection(name); };
       t.appendChild(b);
     });
