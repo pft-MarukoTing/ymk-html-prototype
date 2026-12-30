@@ -12574,6 +12574,8 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 .mix-demo{ display:flex; justify-content:center; gap:10px; }
 .mix-look{ position:relative; width:143px; height:192px; border-radius:12px; overflow:hidden; background:var(--stage); }
 .mix-look img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center top; }
+/* 兩張照片的人物要一樣大、同一個位置（2026-12-30 Scott）：after 對齊 before 的背景和臉 */
+.mix-look .after{ inset:auto; left:-3.6px; top:-9.9px; width:153.2px; height:auto; max-width:none; }
 .mix-picks{ width:126px; display:grid; grid-template-columns:repeat(2,60px); gap:6px; align-content:space-between; }
 .mix-picks span{ position:relative; height:93px; border:.8px solid var(--ymk-stroke); border-radius:8px; background:#F0EFEB; }
 .mix-picks span img{ display:block; width:100%; height:100%; object-fit:contain; border-radius:8px; }
