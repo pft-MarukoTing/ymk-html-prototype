@@ -12597,8 +12597,18 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 
 /* A single button at the bottom of a sheet follows its text, 140 to 208 wide.
    Two side by side (#choiceSheet) stay 140 each. */
-.gen-btn, #helpSheet .got-it, #detectSheet .add-btn, #outfitSheet .sheet-foot .tryon {
+.gen-btn, #helpSheet .got-it, #detectSheet .add-btn, #outfitSheet .sheet-foot .tryon, #noItemsSheet .add-btn {
   box-sizing:border-box; width:fit-content; min-width:140px; max-width:208px; padding:0 8px; white-space:nowrap; }
+
+/* Several outfit photos in one upload: the items are grouped by photo and the grid scrolls. */
+#detectGrid .from-photo{ width:100%; height:30px; display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.35; color:var(--ymk-ink); }
+#detectGrid .from-photo:not(:first-child){ margin-top:6px; }
+#detectGrid .from-photo img{ flex:none; width:24px; height:30px; border-radius:4px; object-fit:cover; object-position:top; }
+#detectSheet .helper, #detectGrid{ flex:none; }
+
+#noItemsSheet .sheet-body{ padding:10px 15px 6px; }
+#noItemsSheet .helper{ margin:0; font-size:11px; line-height:1.35; color:var(--ymk-ink); text-align:center; }
+#noItemsSheet .sheet-foot{ padding:12px 14px 27px; justify-content:center; border-top:0; }
 </style>
     <div class="phone-frame">
     <div class="app-top">
@@ -12745,7 +12755,7 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
       </div>
       <div class="sheet-foot saveas-foot">
         <button type="button" class="btn-sec" data-do="closeChoice">Not now</button>
-        <button type="button" class="add-btn" id="choiceContinueBtn" data-do="chooseContinue">Split outfit<span class="coin"></span><span>20</span></button>
+        <button type="button" class="add-btn" id="choiceContinueBtn" data-do="chooseContinue"><span id="choiceLabel">Split outfit</span><span class="coin"></span><span id="choiceCost">20</span></button>
       </div>
       
     </div>
@@ -12762,6 +12772,17 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
         <div class="outfit-grid" id="detectGrid"></div>
       </div>
       <div class="sheet-foot"><button type="button" class="add-btn" id="detectAddBtn" data-do="confirmDetect">Add to wardrobe</button></div>
+    </div>
+
+    <div class="sheet" id="noItemsSheet" role="dialog" aria-label="No items found" style="height:auto">
+      <div class="sheet-head">
+        <button type="button" class="close" aria-label="Close" data-do="closeNoItems">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <span class="t">No items found</span>
+      </div>
+      <div class="sheet-body"><div class="helper" id="noItemsText"></div></div>
+      <div class="sheet-foot"><button type="button" class="add-btn" data-do="closeNoItems">Got it</button></div>
     </div>
 
     <div class="picker" id="picker" role="dialog" aria-label="Select photos">
@@ -24589,6 +24610,9 @@ window.createWardrobe=function(data,{host,template,leave}) {
     hotFloral:  { name:'Floral Satin Ballgown',     slot:'dress',  img:'img-item-hot-floral-satin-ballgown-01.jpg' },
     hotRuffled: { name:'Ruffled Corset Gown',       slot:'dress',  img:'img-item-hot-ruffled-corset-gown-01.jpg' },
     personOutfit: { name:'Your outfit photo', slot:'dress', type:'Outfit', img:'img-preview-outfit-person-01.jpg', isPersonPhoto:true },
+    knitPhoto:    { name:'Knit top photo', slot:'dress', type:'Outfit', img:'img-preview-original-01.jpg', isPersonPhoto:true },
+    camisolePhoto:{ name:'Camisole photo', slot:'dress', type:'Outfit', img:'img-preview-result-camisole-01.jpg', isPersonPhoto:true },
+    portraitPhoto:{ name:'Portrait photo', slot:'dress', type:'Outfit', img:'img-album-portrait-01.jpg', isPersonPhoto:true },
     aiOutfit:     { name:'Camisole + midi skirt (AI)', slot:'dress', type:'Outfit', img:'img-preview-result-camisole-01.jpg', isPersonPhoto:true },
     detectBoots:      { name:'Black pointed-toe ankle boots', slot:'shoes', img:'img-item-detect-boots-01.jpg' },
     detectSunglasses: { name:'Black cat-eye sunglasses',      slot:'acc', type:'Sunglasses', img:'img-item-detect-sunglasses-01.jpg' },
@@ -25189,7 +25213,7 @@ window.createWardrobe=function(data,{host,template,leave}) {
       S.tab = 'My Wardrobe'; S.filter = 'all';
       renderAll();
       $('scroll-area').scrollTop = 0;
-      askItems({ img:'img-preview-result-camisole-01.jpg', pieces:keys, prompt:v });
+      askItems({ photos:[{ img:'img-preview-result-camisole-01.jpg', pieces:keys }], prompt:v });
     })();
   }
 
@@ -25219,14 +25243,18 @@ window.createWardrobe=function(data,{host,template,leave}) {
   }
 
   /* ───────── Upload ───────── */
-  var PICKS = ['cardigan','heels','brownDress','blazer','personOutfit','trousers','skirt','boots','goldDress','camisole'];
+  var PICKS = ['cardigan','heels','brownDress','blazer','personOutfit','trousers','skirt','boots','goldDress','camisole','knitPhoto','camisolePhoto','portraitPhoto'];
   /* UQ-12：photo picker 裡不會預先知道一張照片裡有幾件單品——那是分析完才知道的事。
      這裡示範的是「選到一張有人穿著整套穿搭的照片」：picker 本身跟其他照片長得一樣（都是一張圖），
      選完按 Add 才問使用者要存單品、存成一套、還是兩個都要（Save as 畫面可以兩個都勾，不是互斥的
      二選一）；勾了「Individual items」才真的跑分析（2026-12-09，Irene 修正：「要可以同時存單品跟
      full look」） */
   var OUTFIT_PHOTOS = {
-    personOutfit: { pieces: ['detectBoots','detectSunglasses','detectPants','detectEarrings','detectCardigan'] }
+    personOutfit: { pieces: ['detectBoots','detectSunglasses','detectPants','detectEarrings','detectCardigan'] },
+    knitPhoto: { pieces: ['cardigan','skirt','earrings','watch'] },
+    camisolePhoto: { pieces: ['camisole','trousers'] },
+    /* 示範找不到單品 */
+    portraitPhoto: { pieces: [] }
   };
   function openPicker() {
     S.picked = [];
@@ -25274,7 +25302,7 @@ window.createWardrobe=function(data,{host,template,leave}) {
   function addPicked() {
     /* 一張照片裡有人穿著整套穿搭：不直接加入衣櫃，先問使用者要存單品還是存成一套（UQ-12）；
        其他一般單品照片照舊直接加入衣櫃，不受影響 */
-    var outfitKey = S.picked.filter(function (k) { return OUTFIT_PHOTOS[k]; })[0];
+    var outfitKeys = S.picked.filter(function (k) { return OUTFIT_PHOTOS[k]; });
     var itemKeys = S.picked.filter(function (k) { return !OUTFIT_PHOTOS[k]; });
     var added = itemKeys.map(function (k) { return mk(k, { isNew:true }); });
     added.slice().reverse().forEach(function (it) { S.wardrobe.unshift(it); });
@@ -25283,7 +25311,7 @@ window.createWardrobe=function(data,{host,template,leave}) {
     renderAll();
     $('scroll-area').scrollTop = 0;
     if (added.length) toast(itemCount(added.length) + ' added to My Wardrobe');
-    if (outfitKey) openChoice(outfitKey);
+    if (outfitKeys.length) openChoice(outfitKeys);
   }
 
   /* ───────── Upload · save a person-wearing-outfit photo as items and/or as one outfit (UQ-12) ─────────
@@ -25291,15 +25319,24 @@ window.createWardrobe=function(data,{host,template,leave}) {
      兩個都勾就兩個都存（2026-12-09，Irene 反饋：「要可以同時存單品跟 full look」） */
   /* 分析之前無從判斷照片是不是 full outfit，所以照片一律先存成整套，再另外問要不要拆單品
      （2026-12-15 Irene，PM 已確認；Figma cmpC_saveas_v2 7277:46571） */
-  function openChoice(key) {
-    S.wardrobe.unshift(mk(key, { isNew:true, isOutfit:true }));
+  function openChoice(keys) {
+    S.wardrobe = keys.map(function (key) { return mk(key, { isNew:true, isOutfit:true }); }).concat(S.wardrobe);
     renderAll();
     $('scroll-area').scrollTop = 0;
-    askItems({ img:CATALOG[key].img, pieces:OUTFIT_PHOTOS[key].pieces });
+    askItems({ photos:keys.map(function (key) { return { img:CATALOG[key].img, pieces:OUTFIT_PHOTOS[key].pieces }; }) });
   }
-  /* 兩個入口共用：source = { img: 要分析的照片, pieces: 會找到的單品, prompt: 生成時的描述 } */
+  /* 兩個入口共用：source = { photos: [{ img: 要分析的照片, pieces: 會找到的單品 }], prompt: 生成時的描述 } */
   function askItems(source) {
     S.source = source;
+    /* 一次上傳幾張穿搭照都只問一次，按鈕顯示總點數（Irene 2026-12-30） */
+    var n = source.photos.length, title = n > 1 ? 'Split outfits into items?' : 'Split outfit into items?';
+    root.querySelector('#choiceSheet .sheet-head .t').textContent = title;
+    $('choiceSheet').setAttribute('aria-label', title);
+    root.querySelector('#choiceSheet .helper').textContent = n > 1
+      ? 'Your ' + n + ' outfits are saved. Split them into tops, shoes and more to mix and match later.'
+      : 'Your outfit is saved. Split it into tops, shoes and more to mix and match later.';
+    $('choiceLabel').textContent = n > 1 ? 'Split outfits' : 'Split outfit';
+    $('choiceCost').textContent = 20 * n;
     $('scrim').classList.add('on');
     $('choiceSheet').classList.add('on');
   }
@@ -25310,11 +25347,15 @@ window.createWardrobe=function(data,{host,template,leave}) {
   }
   function chooseContinue() {
     /* 兩個入口拆單品都收 20 點；prompt 生成另外收過 20，所以整段共 40（Irene 2026-12-30 確認） */
-    if (S.credits < 20) { toast('Not enough credits. Opens the credit store.'); return; }
-    S.credits -= 20;
+    var photos = S.source.photos, n = photos.length;
+    if (S.credits < 20 * n) { toast('Not enough credits. Opens the credit store.'); return; }
+    S.credits -= 20 * n;
     /* 分析的進度動畫疊在這張照片本身上（Save as sheet 裡的 overlay），不是疊在 preview photo 上 */
-    $('uploadAnalyzePhoto').src = imgUrl(S.source.img);
-    runProgress(['Analyzing your photo…'], function () {
+    $('uploadAnalyzePhoto').src = imgUrl(photos[0].img);
+    var labels = n > 1 ? photos.map(function (_, i) { return 'Analyzing your photos… (' + (i + 1) + '/' + n + ')'; }) : ['Analyzing your photo…'];
+    runProgress(labels, function () {
+      /* 找不到單品的照片，每張退 20 點 */
+      S.credits += 20 * photos.filter(function (p) { return !p.pieces.length; }).length;
       closeChoice();
       renderAll();
       $('scroll-area').scrollTop = 0;
@@ -25327,34 +25368,55 @@ window.createWardrobe=function(data,{host,template,leave}) {
   }
 
   /* ───────── Upload · multi-item detection (UQ-12) ───────── */
+  function foundItems() {
+    var out = [];
+    S.source.photos.forEach(function (p, i) { p.pieces.forEach(function (key) { out.push({ id:i + ':' + key, key:key }); }); });
+    return out;
+  }
   function openDetect() {
     S.detectKeep = {};
-    S.source.pieces.forEach(function (k) { S.detectKeep[k] = true; });
-    renderDetect();
+    var found = foundItems();
+    found.forEach(function (f) { S.detectKeep[f.id] = true; });
+    if (found.length) renderDetect();
+    $('noItemsText').textContent = "We couldn't find separate items to save. Your " +
+      (S.source.photos.length > 1 ? 'outfits are' : 'outfit is') + ' still in My Wardrobe, and your credits were returned.';
     $('scrim').classList.add('on');
-    $('detectSheet').classList.add('on');
+    $(found.length ? 'detectSheet' : 'noItemsSheet').classList.add('on');
+  }
+  function closeNoItems() {
+    $('noItemsSheet').classList.remove('on');
+    $('scrim').classList.remove('on');
   }
   function itemCount(n) { return n + (n === 1 ? ' item' : ' items'); }
   function renderDetect() {
-    var pieces = S.source.pieces, title = itemCount(pieces.length) + ' found';
+    var found = foundItems(), photos = S.source.photos, title = itemCount(found.length) + ' found';
+    var withItems = photos.filter(function (p) { return p.pieces.length; }).length;
     root.querySelector('#detectSheet .sheet-head .t').textContent = title;
     $('detectSheet').setAttribute('aria-label', title);
     /* 2026-12-30 Maruko：這頁只改標題，內文和按鈕維持原本的字 */
-    $('detectHelper').textContent = (S.source.prompt ? 'Outfit saved to My Wardrobe.' : 'We found ' + itemCount(pieces.length) + ' in this photo.')
+    $('detectHelper').textContent = (S.source.prompt ? 'Outfit saved to My Wardrobe.' : 'We found ' + itemCount(found.length) +
+      (photos.length < 2 ? ' in this photo.' : withItems === 1 ? ' in 1 photo.' : ' in ' + withItems + ' photos.'))
       + ' Save items separately to mix and match with your other clothes.';
     var g = $('detectGrid'); g.innerHTML = '';
-    pieces.forEach(function (key) {
-      var c = CATALOG[key], kept = S.detectKeep[key];
-      var cell = el('button', 'o-cell' + (kept ? '' : ' excluded')); cell.type = 'button';
-      cell.setAttribute('aria-label', c.name); cell.setAttribute('aria-pressed', String(kept));
-      var box = el('div', 'box'); box.appendChild(img(c.img, c.name)); cell.appendChild(box);
-      cell.appendChild(el('span', 'keepCheck'));
-      cell.appendChild(el('div', null, catLabel(c.slot)));
-      cell.onclick = function () { S.detectKeep[key] = !kept; renderDetect(); };
-      g.appendChild(cell);
+    photos.forEach(function (p, i) {
+      /* 多張照片時按照片分組，每組前面放原圖，方便認出單品是哪一套的 */
+      if (photos.length > 1) {
+        var row = el('div', 'from-photo'); row.appendChild(img(p.img, 'Photo ' + (i + 1)));
+        row.appendChild(el('span', null, p.pieces.length ? itemCount(p.pieces.length) : 'No items found. 20 credits returned.'));
+        g.appendChild(row);
+      }
+      p.pieces.forEach(function (key) {
+        var id = i + ':' + key, c = CATALOG[key], kept = S.detectKeep[id];
+        var cell = el('button', 'o-cell' + (kept ? '' : ' excluded')); cell.type = 'button';
+        cell.setAttribute('aria-label', c.name); cell.setAttribute('aria-pressed', String(kept));
+        var box = el('div', 'box'); box.appendChild(img(c.img, c.name)); cell.appendChild(box);
+        cell.appendChild(el('span', 'keepCheck'));
+        cell.appendChild(el('div', null, catLabel(c.slot)));
+        cell.onclick = function () { S.detectKeep[id] = !kept; renderDetect(); };
+        g.appendChild(cell);
+      });
     });
-    var n = pieces.filter(function (k) { return S.detectKeep[k]; }).length;
-    $('detectAddBtn').disabled = !n;
+    $('detectAddBtn').disabled = !found.some(function (f) { return S.detectKeep[f.id]; });
     $('detectAddBtn').textContent = 'Add to wardrobe';
   }
   function closeDetect() {
@@ -25363,8 +25425,8 @@ window.createWardrobe=function(data,{host,template,leave}) {
   }
   function confirmDetect() {
     var source = S.source;
-    var added = source.pieces.filter(function (k) { return S.detectKeep[k]; })
-      .map(function (k) { return mk(k, { isNew:true, ai:!!source.prompt, prompt:source.prompt }); });
+    var added = foundItems().filter(function (f) { return S.detectKeep[f.id]; })
+      .map(function (f) { return mk(f.key, { isNew:true, ai:!!source.prompt, prompt:source.prompt }); });
     S.wardrobe = added.concat(S.wardrobe);
     closeDetect();
     renderAll();
@@ -25457,8 +25519,8 @@ window.createWardrobe=function(data,{host,template,leave}) {
 
   resetDemo();
 
-  const closeSheets=()=>[closeSheet,closeOutfit,closeHelp,closeDetect,closeChoice].forEach(close=>close());
-  const actions={addPicked,chooseContinue,clearPrompt,closeChoice,closeDetect,closeHelp,closeOutfit,closePicker,
+  const closeSheets=()=>[closeSheet,closeOutfit,closeHelp,closeDetect,closeChoice,closeNoItems].forEach(close=>close());
+  const actions={addPicked,chooseContinue,clearPrompt,closeChoice,closeDetect,closeHelp,closeNoItems,closeOutfit,closePicker,
     closeSheet,closeSheets,confirmDetect,generate,leave,nextInspiration,openHelp,toggleFilter,toggleMode};
   root.addEventListener('click',e=>{
     const target=e.target.closest('[data-do]');
@@ -25467,13 +25529,19 @@ window.createWardrobe=function(data,{host,template,leave}) {
 
   // Exact screens for review, without walking the flow.
   const prompt='Change my top to a chocolate satin camisole with cream lace trim';
+  const several=['personOutfit','knitPhoto','camisolePhoto'];
+  const split=keys=>{ openChoice(keys); closeChoice(); openDetect(); };
   const frames={
     room:['My Wardrobe',()=>{}],
     prompt:['Edit with prompt',()=>openSheet()],
     ask:['生成後，詢問拆單品',()=>applyPromptResult(prompt)],
     items:['拆出的單品（prompt）',()=>{ applyPromptResult(prompt); closeChoice(); openDetect(); }],
-    askPhoto:['上傳後，詢問拆單品',()=>openChoice('personOutfit')],
-    itemsPhoto:['拆出的單品（上傳）',()=>{ openChoice('personOutfit'); closeChoice(); openDetect(); }],
+    askPhoto:['上傳後，詢問拆單品',()=>openChoice(['personOutfit'])],
+    itemsPhoto:['拆出的單品（上傳）',()=>split(['personOutfit'])],
+    askPhotos:['上傳多張後，詢問拆單品',()=>openChoice(several)],
+    itemsPhotos:['拆出的單品（多張）',()=>split(several)],
+    itemsSome:['拆出的單品（其中一張找不到）',()=>split(['personOutfit','portraitPhoto','camisolePhoto'])],
+    noItems:['找不到單品',()=>split(['portraitPhoto'])],
     mix:['Mix & Match',()=>setMode('mix')],
     help:['Mix & Match 說明',()=>openHelp()]
   };
