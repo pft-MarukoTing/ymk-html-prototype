@@ -12594,6 +12594,11 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 @media (prefers-reduced-motion:reduce){ .mix-demo.play :is(.after,i){ animation:none } }
 /* 手機上輸入框小於 16px，對焦時 iOS 會放大整頁 */
 @media (max-width:480px){ #sheet .input textarea{ font-size:max(12px,calc(16px / var(--zoom))); } }
+
+/* A single button at the bottom of a sheet follows its text, 140 to 208 wide.
+   Two side by side (#choiceSheet) stay 140 each. */
+.gen-btn, #helpSheet .got-it, #detectSheet .add-btn, #outfitSheet .sheet-foot .tryon {
+  box-sizing:border-box; width:fit-content; min-width:140px; max-width:208px; padding:0 8px; white-space:nowrap; }
 </style>
     <div class="phone-frame">
     <div class="app-top">
