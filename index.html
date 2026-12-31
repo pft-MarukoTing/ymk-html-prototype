@@ -748,6 +748,8 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .launch-track::-webkit-scrollbar { display:none }
 .launch-track.dragging { scroll-snap-type:none; cursor:grabbing }
 .launch-slide { flex:none; position:relative; width:100%; height:100%; overflow:hidden; scroll-snap-align:start; scroll-snap-stop:always }
+/* The live banner films carry a dark column at both edges. */
+.launch-banner video { scale:1.006 }
 .launch-banner { position:relative; width:100%; height:100% }
 .launch-banner video { position:absolute; inset:0 0 auto; width:100%; height:calc(280 * var(--u)); object-fit:cover; opacity:0; pointer-events:none }
 .launch-banner video.ready { opacity:1 }
@@ -19275,6 +19277,13 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
     & #size-view { inset:auto 0 4px; translate:none; width:auto; flex-direction:row; justify-content:center }
   }
 }
+/* device-view.js: the display supplies its own corners and home indicator. */
+.fill-view {
+  & #phone { border-radius:0 }
+  & #phone#phone::after { display:none }
+  & #status { display:none }
+  &.drawn-status #status { display:flex }
+}
 </style>
 </head>
 <body>
@@ -19327,10 +19336,6 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
         <select id="lobby"><option value="B">Lobby B · 五組</option><option value="A">Lobby A · 兩列</option></select>
         <label><input type="checkbox" id="native-result" aria-describedby="result-hint"> 照片結果頁 · Native</label>
         <small id="result-hint">未勾選時使用 Flutter。</small>
-        <label for="wardrobe-version">AI Wardrobe（iPhone）</label>
-        <select id="wardrobe-version"><option value="new">新設計 · My Wardrobe</option><option value="live">線上版</option></select>
-        <label for="duo-version">Duo 編輯頁（內螢幕橫向）</label>
-        <select id="duo-version"><option value="new">新設計 · Figma 2026-12-30</option><option value="live">線上版</option></select>
         <label for="body-market">Body 市場</label>
         <select id="body-market"><option value="nonAsian">非亞洲</option><option value="asian">亞洲</option></select>
         <label><input type="checkbox" id="body-abs"> Body · AI Abs</label>
@@ -30287,9 +30292,13 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
 // status bar, ?sb=1 forces it.
 (() => {
   const query=new URLSearchParams(location.search), root=document.documentElement;
-  const agent=navigator.userAgent, ios=/iP(hone|od)/.test(agent);
+  const agent=navigator.userAgent;
+  // An iPad reports itself as a Mac, also in a web view. No Mac has a touch screen.
+  const ipad=/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints>1);
+  const ios=ipad || /iP(hone|od)/.test(agent);
   const standalone=navigator.standalone===true || matchMedia('(display-mode:standalone)').matches;
-  const host=!ios ? 'other' : standalone ? 'standalone' : /Safari\//.test(agent) ? 'safari' : 'webview';
+  // ?app treats the page as inside the app, if that app names itself Safari.
+  const host=!ios ? 'other' : query.has('app') ? 'webview' : standalone ? 'standalone' : /Safari\//.test(agent) ? 'safari' : 'webview';
   const covers=ios && host!=='safari' && query.get('view')!=='duo';
   // env() is 0 without viewport-fit=cover.
   if (covers) document.querySelector('meta[name=viewport]').content+=', viewport-fit=cover';
@@ -30303,13 +30312,16 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   };
   // Notch phones (X, XS, 11) report 0 in that app while the page sits under the notch.
   const notch=()=>host==='webview' && [812,896].includes(screen.height) ? 44 : 0;
-  const insets=()=>{
+  // full: the app's own insets on this display, when device-view.js fills it.
+  const insets=full=>{
     const given=window.__insets, forced=parseFloat(query.get('top'));
     const env={top:measure('top'),bottom:measure('bottom')};
     const injected=typeof given?.top==='number';
-    const top=Number.isFinite(forced) ? forced : !covers ? 0 : injected ? given.top : env.top || notch();
-    const bottom=!covers ? 0 : typeof given?.bottom==='number' ? given.bottom : env.bottom;
-    const bar=query.get('sb')==='1' || (query.get('sb')!=='0' && host==='webview' && covers && top>0 && given?.statusBar!=='visible');
+    const fills=!!full && host==='webview', scale=full?.zoom || 1;
+    const top=fills ? (Number.isFinite(forced) ? forced/scale : Math.max(full.top,(injected ? given.top : env.top)/scale)) :
+      Number.isFinite(forced) ? forced : !covers ? 0 : injected ? given.top : env.top || notch();
+    const bottom=fills ? full.bottom : !covers ? 0 : typeof given?.bottom==='number' ? given.bottom : env.bottom;
+    const bar=query.get('sb')==='1' || (query.get('sb')!=='0' && host==='webview' && covers && (fills || top>0) && given?.statusBar!=='visible');
     root.classList.toggle('drawn-status',bar);
     if (query.has('safe')) {
       let out=document.querySelector('#safe-readout');
@@ -30323,7 +30335,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     }
     return {top,bottom};
   };
-  window.YMKPhoneView={insets};
+  window.YMKPhoneView={insets,host,ipad,ios};
   // A web view can report its insets only after the first layout.
   if (covers) for (const wait of [100,600,2000]) setTimeout(()=>dispatchEvent(new Event('resize')),wait);
 })();
@@ -30388,6 +30400,47 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
 
 </script>
   <script>
+// On a real iPhone Duo, and on an iPad inside a full-screen web view (the PF App
+// Prototype app, or a Home Screen page), the page shows only the app, fills the
+// display and follows rotation and folding. A computer and iPad Safari keep the
+// workbench. ?studio keeps it everywhere. Phones have their own rules in studio.css.
+// The Duo reports a plain iPhone and a 466pt wide screen in every posture. Safari
+// gives the page 382 (closed), 669 or 951 (open), and briefly 466 while folding:
+// dev.to/tyoukyou23, viewport.al/guides/iphone-duo-viewport-size (2026-12).
+(() => {
+  const query=new URLSearchParams(location.search), {host,ipad,ios}=window.YMKPhoneView;
+  const short=Math.min(innerWidth,innerHeight), requested=query.get('device');
+  const duo=ios && !ipad && (Math.min(screen.width,screen.height)===466 || short>540);
+  // A link to another device still opens the workbench on an iPad.
+  const pad=ipad && host!=='safari' && innerWidth>540 && [null,'834','1194'].includes(requested);
+  if (window.YMKSizeView || query.has('studio') || !(duo || pad)) return;
+  const root=document.documentElement;
+  root.classList.add('size-view','fill-view');
+  document.querySelector('meta[name=viewport]').content+=', maximum-scale=1';
+  // The closed Duo has no sideways layout in the app. It stays upright, centered.
+  const sideways=()=>duo && innerWidth<720 && innerWidth>innerHeight;
+  const device=()=>pad ? (innerWidth>innerHeight ? 1194 : 834) :
+    innerWidth<=540 || sideways() ? 466 : innerWidth>innerHeight ? 951 : 669;
+  const zoom=width=>sideways() ? innerHeight/678 : innerWidth/width;
+  let timer;
+  addEventListener('resize',()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>{ if (window.YMKPhone.width!==device()) window.YMKPhone.setDevice(device()); },150);
+  });
+  window.YMKSizeView={
+    fills:true, device,
+    height:width=>sideways() ? 678 : innerHeight/zoom(width),
+    zoom(width) {
+      const value=zoom(width);
+      root.style.setProperty('--size-x',(innerWidth-width*value)/2+'px');
+      root.style.setProperty('--size-y','0px');
+      return value;
+    }
+  };
+})();
+
+</script>
+  <script>
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);
@@ -30399,12 +30452,12 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   for(const [name,path] of Object.entries(data.duoIcons))phone.style.setProperty('--duo-'+name,'url("'+path+'")');
   const room = window.createRooms(data);
   const {initial,ids,validate:validSession,compatible,pickerOptions} = window.createSession(data);
-  // Figma 26123:37312 revises only the inner landscape. The live layout stays
-  // selectable for comparison with the app.
-  const duoVersion=$('#duo-version');
+  // Figma 26123:37312 revises only the inner landscape. ?live shows the live app
+  // instead of the final designs, for comparison only (also in wardrobe.js).
+  const live=new URLSearchParams(location.search).has('live');
   const getLayout=()=>{
     const sizing=metrics.sizing(width,{auto:mobile.matches});
-    return {width,height,...sizing,revised:sizing.duo==='landscape' && duoVersion.value==='new'};
+    return {width,height,...sizing,revised:sizing.duo==='landscape' && !live};
   };
   const validate=(state,w=width,sample=original?.sample)=>validSession(state,metrics.sizing(w),sample==='legacyWholeFace');
   const views=window.createViews(data,getLayout,pickerOptions);
@@ -30415,7 +30468,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   const mockScreen=$('#mock-screen');
   for (const [id,item] of Object.entries(data.mockScreens)) mockScreen.add(new Option(item.label,id));
   let preset = 390, width, height, displayedLauncher, displayedRoom, overrides = {};
-  const mobile = matchMedia('(max-width:540px)');
+  const mobile = window.YMKSizeView?.fills ? {matches:false} : matchMedia('(max-width:540px)');
   const change = detail => window.dispatchEvent(new CustomEvent('ymk:change', {detail}));
   const launcher = window.launcherController(data,screen,{getLayout,go,render,selectPhoto,change,snapshot});
 
@@ -30459,7 +30512,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   function layout(restoring = false) {
     const replay=restoring===true;
     const w = mobile.matches ? innerWidth : preset;
-    const h = mobile.matches ? $('#workspace').clientHeight : metrics.devices[preset];
+    const h = mobile.matches ? $('#workspace').clientHeight : window.YMKSizeView?.height?.(preset) ?? metrics.devices[preset];
     const zoom=mobile.matches ? 1 : window.YMKSizeView ? window.YMKSizeView.zoom(w,h) : Math.min(1,(canvas.clientHeight-62)/(h+20),(canvas.clientWidth-48)/(w+20));
     const {pad,duo,unit,native,flutter,flutterTablet,top,right=0,bottom,panelUnit,launcher:design,roomUnit=unit,cameraUnit=unit} = metrics.sizing(w,{auto:mobile.matches});
     mockScreen.querySelector('option[value="legacyWholeFace"]').hidden=!!duo;
@@ -30484,8 +30537,8 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     frame.classList.toggle('duo-side',right>0);
     frame.classList.toggle('duo-portrait',duo==='portrait');
     frame.classList.toggle('landscape',!!(pad || duo) && width > height);
-    frame.classList.toggle('revised',duo==='landscape' && duoVersion.value==='new');
-    frame.classList.toggle('revised-picker',(duo==='landscape' || duo==='portrait') && duoVersion.value==='new');
+    frame.classList.toggle('revised',duo==='landscape' && !live);
+    frame.classList.toggle('revised-picker',(duo==='landscape' || duo==='portrait') && !live);
     frame.classList.toggle('compact',compact);
     frame.classList.toggle('island',island);
     frame.style.setProperty('--w',width+'px');
@@ -30514,7 +30567,8 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     // retains its intrinsic width. Label and slider alignment measured at @3x.
     const inset = Math.ceil(9*unit)+(35+1/3)+Math.ceil(7*unit)-2;
     phone.style.setProperty('--sliderInset',inset+'px');
-    const safe=mobile.matches ? window.YMKPhoneView.insets() : {top,bottom};
+    const safe=mobile.matches ? window.YMKPhoneView.insets() :
+      window.YMKSizeView?.fills ? window.YMKPhoneView.insets({top,bottom,zoom}) : {top,bottom};
     phone.style.setProperty('--top',safe.top+'px');
     phone.style.setProperty('--bottom',safe.bottom+'px');
     device.querySelector('[value="auto"]')?.remove();
@@ -33262,7 +33316,6 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   // CLErrorNotifier only offers Close. Keep the offline retry on the workbench.
   $('#save-retry').onclick=()=>{ if (s.phase==='save' && s.result==='error') act('retry'); };
   device.onchange = () => setDevice(Number(device.value));
-  duoVersion.onchange=()=>{ snapshot(); layout(); render('version'); };
   new ResizeObserver(()=>layout()).observe(canvas);
   window.addEventListener('resize',()=>layout());
   // A live operation is valid UI state, but replay must never start its timer.
@@ -34853,12 +34906,12 @@ window.createWardrobe=function(data,{host,template,leave}) {
 
 (() => {
   const $=id=>document.getElementById(id), phone=$('phone'), frame=$('frame'), screen=$('screen');
-  const version=$('wardrobe-version'), scenario=$('scenario'), sample=$('mock-screen'), template=$('wardrobe-template');
+  const live=new URLSearchParams(location.search).has('live'), scenario=$('scenario'), sample=$('mock-screen'), template=$('wardrobe-template');
   const width=320;
   let host=null, room=null;
   const tablet=()=>frame.classList.contains('ipad') || frame.classList.contains('duo');
   // Offline keeps the live room, which owns the model download prompt.
-  const wanted=()=>phone.dataset.room==='aiWardrobe' && version.value==='new' && !tablet() &&
+  const wanted=()=>phone.dataset.room==='aiWardrobe' && !live && !tablet() &&
     scenario.value!=='offline' && sample.value!=='aiWardrobe';
   function size() {
     if (!host) return;
@@ -34889,7 +34942,7 @@ window.createWardrobe=function(data,{host,template,leave}) {
   new MutationObserver(sync).observe(phone,{attributes:true,attributeFilter:['data-room']});
   new MutationObserver(sync).observe(frame,{attributes:true,attributeFilter:['class']});
   new ResizeObserver(size).observe(phone);
-  for (const control of [version,scenario,sample]) control.addEventListener('change',sync);
+  for (const control of [scenario,sample]) control.addEventListener('change',sync);
   // ?device=390&wardrobe=ask opens one screen directly.
   const asked=new URLSearchParams(location.search).get('wardrobe');
   if (asked!==null && !tablet()) {
@@ -34905,7 +34958,7 @@ window.createWardrobe=function(data,{host,template,leave}) {
   'use strict';
   const $ = selector => document.querySelector(selector);
   const phone = window.YMKPhone, metrics = window.YMKMetrics;
-  const schema = 'ymk-proposal/3', mobile = matchMedia('(max-width:540px)');
+  const schema = 'ymk-proposal/3', mobile = window.YMKSizeView?.fills ? {matches:false} : matchMedia('(max-width:540px)');
   // Show the renderer build separately from the iOS baseline and compatible proposal revision.
   const build = $('#build').textContent;
   document.title += ' · ' + build;
