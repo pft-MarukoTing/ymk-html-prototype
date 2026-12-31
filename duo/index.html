@@ -20,7 +20,7 @@
   #shot { position:absolute; background-size:100% 100%; overflow:hidden }
   #bar { position:absolute; left:0; top:50%; width:58px; text-align:center; -webkit-transform:translateY(-50%); transform:translateY(-50%) }
   #bar button { width:50px; height:40px; margin:3px auto }
-  #bar span { display:block; margin:8px 0 }
+  #bar span { display:block; margin:8px 2px }
   #bar.row,#bar.tight { left:0; right:0; top:auto; bottom:4px; width:auto; white-space:nowrap; -webkit-transform:none; transform:none }
   #bar.row button,#bar.tight button,#bar.row span,#bar.tight span { display:inline-block; width:auto; padding:0 9px; margin:0 1px }
   #bar.tight { display:none; bottom:36px; padding:8px 0; background:rgba(0,0,0,.88) }
@@ -33,14 +33,14 @@
 <div id="shot"></div>
 <div id="bar"></div>
 <button id="handle" aria-label="畫面選項">•••</button>
+<script src="calibrate.js"></script>
 <script>
 (function(){
   // Same physical sizes as size-view.js.
   var sizes={951:[951,669,2670/430],669:[669,951,1878/430],466:[466,678,1398/460]};
   var pages=[['home','首頁'],['picker','選照片'],['edit','編輯'],['makeup','彩妝'],['hair','髮型']];
-  var shortSide=Math.min(screen.width,screen.height), ask=shortSide===768, saved=null;
-  try { saved=localStorage.getItem('ymk-ipad'); } catch (e) {}
-  var mini=shortSide===744 || (ask && saved==='mini'), outer=false, page=0;
+  var shortSide=Math.min(screen.width,screen.height), ask=shortSide===768, ruler=window.YMKRuler, saved=ruler.saved();
+  var ppi=saved || (shortSide===744 ? 326 : 264), certain=!!saved || !ask, outer=false, page=0;
   var shot=document.getElementById('shot'), bar=document.getElementById('bar'), handle=document.getElementById('handle');
   function add(label,on,act) {
     var b=document.createElement('button');
@@ -48,9 +48,10 @@
     b.onclick=function(){ act(); bar.className=bar.className.replace(' open',''); draw(); };
     bar.appendChild(b);
   }
+  function calibrate() { ruler.open(ppi,function(value){ ppi=value; certain=true; draw(); }); }
   function draw() {
     var W=window.innerWidth, H=window.innerHeight, wide=W>H, id=outer?466:wide?951:669, s=sizes[id];
-    var actual=s[2]*(mini?326:264)/2/s[0], zoom=Math.min(actual,W/s[0],H/s[1]), w=s[0]*zoom, h=s[1]*zoom;
+    var actual=s[2]*ppi/2/s[0], zoom=Math.min(actual,W/s[0],H/s[1]), w=s[0]*zoom, h=s[1]*zoom;
     shot.style.width=w+'px'; shot.style.height=h+'px'; shot.style.left=(W-w)/2+'px'; shot.style.top=(H-h)/2+'px';
     shot.style.borderRadius=50*zoom+'px'; shot.style.backgroundImage='url('+pages[page][0]+'-'+id+'.jpg)';
     var tight=wide ? (W-w)/2<58 : (H-h)/2<50;
@@ -58,12 +59,13 @@
     handle.style.display=tight?'block':'none'; handle.className=wide?'':'side';
     add('內螢幕',!outer,function(){ outer=false; }); add('外螢幕',outer,function(){ outer=true; });
     var percent=Math.floor(zoom/actual*100+.001), note=document.createElement('span');
-    note.textContent=percent>=100?'實際大小':'實際的 '+percent+'%'; bar.appendChild(note);
+    note.textContent=ruler.label([s[2]*2.54,s[2]*2.54*s[1]/s[0]],percent,certain); note.onclick=calibrate; bar.appendChild(note);
     for (var i=0;i<pages.length;i++) (function(i){ add(pages[i][1],page===i,function(){ page=i; }); })(i);
     if (ask) {
-      var choose=function(value){ return function(){ mini=value; try { localStorage.setItem('ymk-ipad',value?'mini':'full'); } catch (e) {} }; };
-      add('一般 iPad',!mini,choose(false)); add('iPad mini',mini,choose(true));
+      var choose=function(value){ return function(){ ppi=value; certain=true; ruler.save(value); }; };
+      add('一般 iPad',certain && ppi===264,choose(264)); add('iPad mini',certain && ppi===326,choose(326));
     }
+    add('校正',false,calibrate);
   }
   handle.onclick=function(){ bar.className=/open/.test(bar.className)?'tight':'tight open'; };
   shot.onclick=function(){ page=(page+1)%pages.length; draw(); };

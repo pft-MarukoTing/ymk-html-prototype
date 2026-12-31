@@ -30420,6 +30420,39 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
 
 </script>
   <script>
+// Sets the pixel density with a bank card (85.6 x 54 mm). Plain old JavaScript, because
+// the picture version for old iPads uses it too. The choice stays in the browser.
+window.YMKRuler={
+  saved:function(){ try { return Number(localStorage.getItem('ymk-ppi')) || 0; } catch (e) { return 0; } },
+  save:function(ppi){ try { localStorage.setItem('ymk-ppi',ppi); } catch (e) {} },
+  // The size in centimetres, "actual" only once the density is certain.
+  label:function(cm,percent,certain){
+    var size=cm[0].toFixed(1)+' × '+cm[1].toFixed(1)+' 公分';
+    return percent<100 ? '實際的 '+percent+'%' : certain ? '實際大小 '+size : '應為 '+size+'，請先校正';
+  },
+  open:function(ppi,done){
+    var box=document.createElement('div');
+    box.id='ruler';
+    box.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#111;color:#fff;font:16px/1.5 -apple-system,sans-serif;text-align:center';
+    box.innerHTML='<p style="margin:0;padding:36px 20px 24px">把信用卡或悠遊卡平放在框上，按 − 或 ＋，調到和卡片一樣寬</p>'+
+      '<div style="margin:0 auto;box-sizing:border-box;border:2px solid #f23b77;background:#333;border-radius:12px"></div>'+
+      '<p style="margin:0;padding:24px 0">'+['−','＋','完成','取消'].map(function(name){
+        return '<button style="display:inline-block;min-width:76px;height:52px;margin:0 6px;border:0;border-radius:12px;background:'+(name==='完成'?'#f23b77':'#444')+';color:#fff;font:inherit;-webkit-appearance:none">'+name+'</button>';
+      }).join('')+'</p>';
+    document.body.appendChild(box);
+    var card=box.children[1], buttons=box.getElementsByTagName('button');
+    function draw(){ card.style.width=85.6/25.4*ppi/2+'px'; card.style.height=54/25.4*ppi/2+'px'; }
+    function step(by){ return function(){ ppi=Math.max(100,Math.min(600,ppi+by)); draw(); }; }
+    function close(){ box.parentNode.removeChild(box); }
+    buttons[0].onclick=step(-2); buttons[1].onclick=step(2);
+    buttons[2].onclick=function(){ window.YMKRuler.save(ppi); close(); done(ppi); };
+    buttons[3].onclick=close;
+    draw();
+  }
+};
+
+</script>
+  <script>
 // ?view=duo shows only the Duo screen, at its physical size on an iPad.
 // Densities: apple.com/iphone-duo/specs (inner 2670 x 1878 at 430 ppi, outer
 // 1398 x 2034 at 460 ppi), support.apple.com/121456 (iPad mini 326 ppi, 2x).
@@ -30432,9 +30465,8 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   // Every iPad mini is 326 ppi. Its short side is 744pt, or 768pt before 2021,
   // which the 9.7-inch iPads share. The page can't tell those apart, so it asks.
   const short=Math.min(screen.width,screen.height), ask=touch && short===768 && !query.has('ppi');
-  let saved;
-  try { saved=localStorage.getItem('ymk-ipad'); } catch {} // Blocked storage only forgets the choice.
-  let density=Number(query.get('ppi')) || (short===744 || (ask && saved==='mini') ? 326 : 264);
+  const known=Number(query.get('ppi')) || YMKRuler.saved();
+  let density=known || (short===744 ? 326 : 264), certain=!!known || (touch && !ask);
   const root=document.documentElement;
   root.classList.add('size-view');
   const meta=(name,content)=>{
@@ -30452,7 +30484,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   const bar=document.createElement('nav');
   bar.id='size-view';
   bar.innerHTML='<button data-outer="false">內螢幕</button><button data-outer="true">外螢幕</button><output></output>'+
-    (ask ? '<button data-ipad="full">一般 iPad</button><button data-ipad="mini">iPad mini</button>' : '');
+    (ask ? '<button data-ipad="full">一般 iPad</button><button data-ipad="mini">iPad mini</button>' : '')+'<button data-ruler>校正</button>';
   // Without a free margin the controls open from a small handle.
   const handle=document.createElement('button');
   handle.id='size-handle'; handle.textContent='•••'; handle.setAttribute('aria-label','畫面選項');
@@ -30461,12 +30493,13 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   const device=()=>outer ? 466 : innerWidth>innerHeight ? 951 : 669;
   const update=()=>window.YMKPhone.setDevice(device());
   bar.onclick=event=>{
-    const button=event.target.closest('button');
+    const button=event.target.closest('button,output');
     if (!button) return;
+    const use=ppi=>{ density=ppi; certain=true; update(); };
     if (button.dataset.ipad) {
-      density=button.dataset.ipad==='mini' ? 326 : 264;
-      try { localStorage.setItem('ymk-ipad',button.dataset.ipad); } catch {}
-    } else outer=button.dataset.outer==='true';
+      YMKRuler.save(button.dataset.ipad==='mini' ? 326 : 264); use(YMKRuler.saved() || (button.dataset.ipad==='mini' ? 326 : 264));
+    } else if (button.matches('[data-ruler],output')) YMKRuler.open(density,use);
+    else outer=button.dataset.outer==='true';
     bar.classList.remove('open');
     update();
   };
@@ -30482,11 +30515,11 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
       root.style.setProperty('--size-x',(innerWidth-width*zoom)/2+'px');
       root.style.setProperty('--size-y',top+(innerHeight-top-height*zoom)/2+'px');
       const percent=Math.floor(zoom/actual*100+.001);
-      bar.querySelector('output').textContent=percent>=100 ? '實際大小' : '實際的 '+percent+'%';
+      bar.querySelector('output').textContent=YMKRuler.label([inches[width]*2.54,inches[width]*2.54*height/width],percent,certain);
       const wide=innerWidth>innerHeight;
       bar.classList.toggle('tight',wide ? (innerWidth-width*zoom)/2<58 : (innerHeight-height*zoom)/2<50);
-      for (const button of bar.querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.ipad ?
-        (button.dataset.ipad==='mini')===(density===326) : (button.dataset.outer==='true')===outer));
+      for (const button of bar.querySelectorAll('button:not([data-ruler])')) button.setAttribute('aria-pressed',String(button.dataset.ipad ?
+        certain && density===(button.dataset.ipad==='mini' ? 326 : 264) : (button.dataset.outer==='true')===outer));
       return zoom;
     }
   };
