@@ -19240,6 +19240,21 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   & > button:not(.ft-none) { width:70.5px; height:87px }
   & > button:first-child::after { content:none }
 }
+
+/* Photo picker on the open Duo. Suggested by Claude, 2026-12-31, for Maruko's
+   review: no Figma frame exists. Title and tab row as on the outer screen,
+   five photos a row as on iPad, photos down to the bottom edge. */
+#frame.revised-picker #phone#phone[data-phase=picker] #screen {
+  --photo-gap:2.5px;
+  --photo:calc((var(--w) - var(--right) - 4 * var(--photo-gap)) / 5);
+  --album-title:15;
+  & > .types { height:48px }
+  &:has(> .photos) { padding-bottom:0 }
+  & > .photos {
+    grid-template-columns:repeat(5,var(--photo)); gap:var(--photo-gap); padding-bottom:var(--bottom);
+    & > button { width:var(--photo); height:var(--photo) }
+  }
+}
 </style>
   <style>#size-view { display:none }
 .size-view {
@@ -30470,6 +30485,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     frame.classList.toggle('duo-portrait',duo==='portrait');
     frame.classList.toggle('landscape',!!(pad || duo) && width > height);
     frame.classList.toggle('revised',duo==='landscape' && duoVersion.value==='new');
+    frame.classList.toggle('revised-picker',(duo==='landscape' || duo==='portrait') && duoVersion.value==='new');
     frame.classList.toggle('compact',compact);
     frame.classList.toggle('island',island);
     frame.style.setProperty('--w',width+'px');
