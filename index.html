@@ -1275,10 +1275,6 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
    height, a fixed 15pt inset and a 10pt gap above the paginator. */
 .duo .campaign {
   --header:0px; --start:0px; --end:0px; --corner:0px;
-  --adHeight:calc(var(--bannerHeight) - var(--header));
-  --caption:calc(var(--adHeight) * .25);
-  --captionBottom:calc(var(--adHeight) * .05 + 14px);
-  --tryScale:calc(var(--caption) / 67);
 }
 /* LauncherTopBannerView.m:1445–1507 reserves the inner header and
    insets only the leading edge of the split column. */
@@ -1288,37 +1284,19 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   inset:var(--header) var(--end) 0 var(--start); border-radius:var(--corner)
 }
 .duo .launch-banner :is(img,video) { height:100% }
-.duo .launch-dots {
-  --u:var(--native); left:calc(var(--start) + 15px); bottom:calc(var(--adHeight) * .05 + 4px - 2 * var(--u))
-}
-.duo .launch-banner::after { height:var(--caption) }
+.duo .launch-banner::after { height:72px }
+/* Figma 22992:22542 (open landscape), 22992:22175 (open portrait) and
+   22992:21784 (outer): one fixed caption on all three Duo screens. The app
+   still sizes it by the window width (Maruko told RD, 2026-12-31). */
 .duo .campaign::after {
-  inset-inline:var(--start) var(--end); height:calc(var(--adHeight) * .3);
-  border-radius:0 0 var(--corner) var(--corner); background:linear-gradient(#fff0,#fff 83.3333%)
+  inset-inline:var(--start) var(--end); height:72px;
+  background:linear-gradient(#fff0,#fff 70%)
 }
-.duo .launch-try {
-  inset:auto 15px var(--captionBottom);
-  align-items:flex-end; font-size:calc(13 * var(--native)); line-height:1.193
-}
-.duo .launch-try strong {
-  min-width:0; font-size:calc(17 * var(--native)); margin-bottom:10px;
-  white-space:normal; text-wrap:balance; display:-webkit-box;
-  -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden
-}
-.duo .launch-try span {
-  width:calc(59 * var(--tryScale)); height:calc(32 * var(--tryScale))
-}
-/* On the open Duo the app sizes this label by the window width
-   (LauncherTopBannerView.m, tryLabel.font), which fills up to 81% of the pill.
-   Proposed, not in the app yet: the phone's 13:32 ratio to the pill. */
-.duo .launch-try span { font-size:calc(13 * var(--tryScale)) }
-/* feat/iphone-duo-layout 82ca7e5f: the outer screen uses the 320pt sizes. */
-.duo:not(.duo-portrait,.landscape) .launch-try strong { font-size:17px }
-.duo:not(.duo-portrait,.landscape) .launch-try span { font-size:13px }
-.duo .campaign b {
-  --u:var(--tryScale); right:calc(var(--end) + 15px);
-  bottom:calc(var(--captionBottom) + 38 * var(--tryScale))
-}
+.duo .launch-dots { --u:1px; left:calc(var(--start) + 15px); bottom:15px }
+.duo .launch-try { inset:auto 15px 15px; gap:10px; align-items:flex-end; color:#212127 }
+.duo .launch-try strong { font-size:20px; line-height:25px; font-weight:600; margin-bottom:12px }
+.duo .launch-try span { width:58px; height:34px; font-size:13px; line-height:18px; font-weight:600 }
+.duo .campaign b { --u:calc(34px / 32); right:calc(var(--end) + 15px); bottom:55px }
 .duo-side .dock {
   inset:auto 24px 24px auto; width:48px; height:212px; padding:2px;
   flex-direction:column; background:#f7f7f7c9;
