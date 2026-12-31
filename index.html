@@ -819,6 +819,23 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .launch-feed img { display:block; width:100%; height:calc(122 * var(--u)); border-radius:calc(11 * var(--u)); object-fit:cover; box-shadow:0 0 0 .5px #0002 }
 .launch-feed figcaption { height:calc(35 * var(--u)); padding-top:calc(3.2 * var(--u)); font-size:calc(10.4 * var(--u)); line-height:calc(11.7 * var(--u)); font-weight:500; color:#151519; text-wrap:balance }
 .launch-feed.unnamed { padding-bottom:calc(22 * var(--u)) }
+/* ADMSSectionLayout.makeStandardSection. The Duo inner display keeps the design
+   size with 20pt margins. Elsewhere tiles stop at 1.5x while text follows the short side. */
+.duo:is(.landscape,.duo-portrait) .launch-feed {
+  --u:1px;
+  & h3 { margin-inline:20px }
+  & .strip { padding-inline:20px !important }
+}
+.duo-side:not(.landscape) .launch-feed {
+  --u:calc((var(--w) - var(--right)) / 320);
+  & figcaption { font-size:calc(10 * 466px / 320); line-height:1.15 }
+}
+.ipad .launch-feed {
+  --u:1.5px; --short:calc(min(var(--w),var(--h)) / 480);
+  & h3 { height:36px; margin-bottom:0; font-size:calc(21 * .65 * var(--short)) }
+  & small { font-size:calc(21 * .55 * var(--short)) }
+  & figcaption { font-size:calc(10 * var(--short)); line-height:1.15 }
+}
 .launch-apps { --pixel:calc(1px / var(--display-scale)); --cell:round(down,(var(--w) - 22.5 * var(--u)) * 45 / 320,var(--pixel)); padding:0 2.34375% 0 4.6875% }
 /* LauncherCrossPromotionController.swift:96–104. The legacy header label
    follows its actual section height, including the fractional-pixel floor. */
@@ -1337,6 +1354,14 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .duo.landscape .launcher.home .launch-apps {
   position:absolute; inset:68px var(--right) var(--bottom) calc((var(--w) - var(--right)) / 2 - 4px);
   --width:calc((var(--w) - var(--right)) / 2 + 4px); overflow:auto;
+}
+/* LauncherHeaderView.layoutSubviews: section titles stay at 24 x .65 on the inner display. */
+#frame.duo:is(.landscape,.duo-portrait) .launcher.home .launch-recommendations .launch-apps h3 { font-size:15.6px }
+.launch-recommendations { display:contents }
+.duo.landscape .launch-recommendations {
+  display:block; position:absolute; inset:68px var(--right) 0 calc((var(--w) - var(--right)) / 2 - 4px);
+  padding-bottom:calc(var(--bottom) + 22px); overflow:hidden auto; scrollbar-width:none;
+  & .launch-apps { position:static !important; overflow:visible !important }
 }
 
 /* LauncherTileControllerNew.swift:100–126, LauncherEditCamControllerNew.swift:281–284. */
@@ -16077,7 +16102,6 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 /* The simulator display composites the same status items over UIKit and
    Flutter. They are outside the editor's own window snapshot. */
 .duo #phone {
-  border-radius:0;
   &::after { display:none }
   & #status {
     visibility:visible; inset:81px 24px auto auto; width:48px; height:auto;
@@ -28999,7 +29023,7 @@ window.createLauncher = function(data,{icon,image,button,pressed,extras,getLayou
         }).join('')}
       </div>`;
   }
-  // Server sections below the grid, iPhone Launcher B only. The cards do nothing yet.
+  // Server sections below the grid, Launcher B only. The cards do nothing yet.
   const feeds=()=>data.homeFeeds.map(({id,title,more,cards})=>`<div class="launch-feed${more?' unnamed':''}"><h3>${title}${more?'<small>View more</small>':''}</h3>
     <div class="strip" data-scroll="feed-${id}">${cards.map(([name,src])=>
       `<figure${more?` aria-label="${name}"`:''}>${image(src)}${more?'':`<figcaption>${name}</figcaption>`}</figure>`).join('')}</div></div>`).join('');
@@ -29007,15 +29031,19 @@ window.createLauncher = function(data,{icon,image,button,pressed,extras,getLayou
     // LauncherCrossPromotionController.swift:203–226. This list is separate
     // from the similarly named editor tools and the result-page promotions.
     const apps=window.createSession.homePromotions(s,pad);
-    return `<div class="feed" data-scroll="feed">
-      ${s.launcherLayout==='A'?legacyHome(s,pad):modernHome(s,pad)}
-      ${s.launcherLayout!=='A' && !pad && !getLayout().duo ? feeds() : ''}
-      ${apps.length?`<div class="launch-apps"><h3>Get YouCam Apps</h3>${apps.map(id=>{
+    const promotions=apps.length?`<div class="launch-apps"><h3>Get YouCam Apps</h3>${apps.map(id=>{
         const [name,description,src]=data.promos[id];
         // LauncherCrossPromotionCell.xib wires only the redirect button.
         const redirect=button('promo:'+id,name,'<b>'+(s.installed?'Open':'Get')+'</b>');
         return `<div class="launch-promo">${image(src)}<span>${name}<small>${description}</small></span>${redirect}</div>`;
-      }).join('')}</div>`:''}
+      }).join('')}</div>`:'';
+    const sections=s.launcherLayout==='A'?promotions:feeds()+promotions;
+    // LauncherViewController.swift:1911-1938. Everything below the grid moves
+    // to its own column on the Duo inner display in landscape. launcher.css
+    // switches the wrapper, so changing posture needs no new markup.
+    return `<div class="feed" data-scroll="feed">
+      ${s.launcherLayout==='A'?legacyHome(s,pad):modernHome(s,pad)}
+      ${s.launcherLayout!=='A'?`<div class="launch-recommendations" data-scroll="recommendations">${sections}</div>`:sections}
     </div>`;
   }
   // The translucent top inset and the interactive dismissal reveal the
