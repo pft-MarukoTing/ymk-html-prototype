@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>YouCam Makeup · 設計工作台</title>
+  <script>
+    // The page needs CSS nesting: Safari and iPadOS 16.5 or later. Older ones
+    // get the picture version. Keep this block in plain old JavaScript.
+    if (/^http/.test(location.protocol) && !(window.structuredClone && window.CSS && CSS.supports('selector(&)'))) location.replace('duo/');
+  </script>
+  <meta name="apple-mobile-web-app-title" content="YMK 預覽">
+  <link rel="apple-touch-icon" href="app-icon.png">
   <link rel="icon" href="data:,">
   <style>.ymk-sources {
   box-sizing: border-box;
@@ -1286,7 +1293,8 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   inset:var(--header) var(--end) 0 var(--start); border-radius:var(--corner)
 }
 .duo .launch-banner :is(img,video) { height:100% }
-.duo .launch-banner::after { height:72px; backdrop-filter:blur(6px) }
+/* The scrolling track doesn't clip a backdrop filter to its corners. */
+.duo .launch-banner::after { height:72px; backdrop-filter:blur(6px); border-radius:0 0 var(--corner) var(--corner) }
 /* Figma 22992:22542 (open landscape), 22992:22175 (open portrait) and
    22992:21784 (outer): one fixed caption on all three Duo screens. The app
    still sizes it by the window width (Maruko told RD, 2026-12-31). */
@@ -19279,8 +19287,43 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   }
   & .launch-apps h3 { font-size:15.6px }
 }
+
+/* Sections below or beside the tools on every Duo home, Figma 22992:22175 (open
+   portrait), 22992:22526 (open landscape) and 22992:21784 (closed): a 17pt title,
+   122pt pictures, one section every 180pt and 42pt app rows. */
+#frame.duo.revised-home .launcher.home:has(.campaign) {
+  --side-end:20px;
+  & .tiles button { color:#212127 }
+  & .tiles button:last-child i { background:white; box-shadow:inset 0 0 0 1.5px var(--accent) }
+  & .launch-recommendations {
+    & .launch-feed {
+      --u:1px;
+      & h3 { height:17px; margin:0 var(--side-end) 6px 20px; font-size:14px; font-weight:600; color:#212127 }
+      & small { font-size:11px }
+      & img { border-radius:10px }
+      & figcaption { padding-top:3px; font-size:10px; line-height:12px; color:#383842 }
+      &.unnamed { padding-bottom:20px }
+    }
+    & .launch-apps {
+      --cell:42px; padding:10px var(--side-end) 0 20px;
+      & h3 { height:17px; margin:0 0 10px; font-size:14px; line-height:17px; color:#151519 }
+      & .launch-promo { gap:10px; margin-bottom:12px; padding-right:0; font-size:12.5px; line-height:15px }
+      & .launch-promo:last-child { margin-bottom:0 }
+      & .launch-promo small { font-size:10.7px; line-height:13px }
+      & .launch-promo button { width:57px; height:24px }
+      & .launch-promo b { font-size:11.3px }
+    }
+  }
+}
+#frame.duo-portrait.revised-home .launcher.home:has(.campaign) .tiles { padding-bottom:20px }
+#frame.duo.landscape.revised-home .launcher.home:has(.campaign) {
+  --side-end:8px;
+  /* A whole-pixel page, so that the next banner never shows as a line. */
+  & .campaign { --end:.5px }
+  & .launch-recommendations { top:64px }
+}
 </style>
-  <style>#size-view { display:none }
+  <style>#size-view,#size-handle { display:none }
 .size-view {
   &,& body { position:fixed; inset:0; overflow:hidden; background:black; overscroll-behavior:none }
   & body { --bar:0px; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-text-size-adjust:none }
@@ -19297,6 +19340,15 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   }
   @media(orientation:portrait) {
     & #size-view { inset:auto 0 4px; translate:none; width:auto; flex-direction:row; justify-content:center }
+  }
+  & #size-view.tight {
+    display:none; inset:auto auto 40px 50%; translate:-50% 0; width:max-content; flex-direction:row; padding:8px 14px; border-radius:16px; background:#000d;
+    & button { width:auto; padding:0 12px }
+    &.open { display:flex }
+  }
+  & #size-view.tight ~ #size-handle {
+    display:grid; place-items:center; position:fixed; inset:auto 0 0; margin:auto; width:80px; height:28px; color:#aaa; font-size:12px;
+    @media(orientation:portrait) { inset:0 auto 0 0; width:26px; height:80px; writing-mode:vertical-rl }
   }
 }
 /* device-view.js: the display supplies its own corners and home indicator. */
@@ -30378,8 +30430,11 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   if (query.get('view')!=='duo' || innerWidth<=540 || (touch && Math.min(screen.width,screen.height)<600)) return;
   const inches={951:2670/430, 669:1878/430, 466:1398/460};
   // Every iPad mini is 326 ppi. Its short side is 744pt, or 768pt before 2021,
-  // which full-size iPads shared, so 768 needs ?ppi=326.
-  const density=Number(query.get('ppi')) || (Math.min(screen.width,screen.height)===744 ? 326 : 264);
+  // which the 9.7-inch iPads share. The page can't tell those apart, so it asks.
+  const short=Math.min(screen.width,screen.height), ask=touch && short===768 && !query.has('ppi');
+  let saved;
+  try { saved=localStorage.getItem('ymk-ipad'); } catch {} // Blocked storage only forgets the choice.
+  let density=Number(query.get('ppi')) || (short===744 || (ask && saved==='mini') ? 326 : 264);
   const root=document.documentElement;
   root.classList.add('size-view');
   const meta=(name,content)=>{
@@ -30390,19 +30445,29 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   meta('apple-mobile-web-app-capable','yes');
   meta('mobile-web-app-capable','yes');
   meta('apple-mobile-web-app-status-bar-style','black-translucent');
-  meta('apple-mobile-web-app-title','Duo');
-  document.title='Duo';
+  meta('apple-mobile-web-app-title','Duo 實際大小');
+  document.title='Duo 實際大小';
+  document.querySelector('link[rel=apple-touch-icon]')?.setAttribute('href','duo/icon.png');
   let outer=query.get('device')==='466';
   const bar=document.createElement('nav');
   bar.id='size-view';
-  bar.innerHTML='<button data-outer="false">內螢幕</button><button data-outer="true">外螢幕</button><output></output>';
-  document.body.append(bar);
+  bar.innerHTML='<button data-outer="false">內螢幕</button><button data-outer="true">外螢幕</button><output></output>'+
+    (ask ? '<button data-ipad="full">一般 iPad</button><button data-ipad="mini">iPad mini</button>' : '');
+  // Without a free margin the controls open from a small handle.
+  const handle=document.createElement('button');
+  handle.id='size-handle'; handle.textContent='•••'; handle.setAttribute('aria-label','畫面選項');
+  handle.onclick=()=>bar.classList.toggle('open');
+  document.body.append(bar,handle);
   const device=()=>outer ? 466 : innerWidth>innerHeight ? 951 : 669;
   const update=()=>window.YMKPhone.setDevice(device());
   bar.onclick=event=>{
     const button=event.target.closest('button');
     if (!button) return;
-    outer=button.dataset.outer==='true';
+    if (button.dataset.ipad) {
+      density=button.dataset.ipad==='mini' ? 326 : 264;
+      try { localStorage.setItem('ymk-ipad',button.dataset.ipad); } catch {}
+    } else outer=button.dataset.outer==='true';
+    bar.classList.remove('open');
     update();
   };
   addEventListener('resize',update);
@@ -30418,7 +30483,10 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
       root.style.setProperty('--size-y',top+(innerHeight-top-height*zoom)/2+'px');
       const percent=Math.floor(zoom/actual*100+.001);
       bar.querySelector('output').textContent=percent>=100 ? '實際大小' : '實際的 '+percent+'%';
-      for (const button of bar.querySelectorAll('button')) button.setAttribute('aria-pressed',String((button.dataset.outer==='true')===outer));
+      const wide=innerWidth>innerHeight;
+      bar.classList.toggle('tight',wide ? (innerWidth-width*zoom)/2<58 : (innerHeight-height*zoom)/2<50);
+      for (const button of bar.querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.ipad ?
+        (button.dataset.ipad==='mini')===(density===326) : (button.dataset.outer==='true')===outer));
       return zoom;
     }
   };
@@ -30564,6 +30632,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     frame.classList.toggle('duo-portrait',duo==='portrait');
     frame.classList.toggle('landscape',!!(pad || duo) && width > height);
     frame.classList.toggle('revised',duo==='landscape' && !live);
+    frame.classList.toggle('revised-home',!!duo && !live);
     frame.classList.toggle('revised-outer',duo==='outer' && !live);
     frame.classList.toggle('revised-picker',(duo==='landscape' || duo==='portrait') && !live);
     frame.classList.toggle('compact',compact);
