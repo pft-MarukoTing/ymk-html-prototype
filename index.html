@@ -26571,7 +26571,7 @@ function createSession(catalog) {
       return s.nativeResult ? w.input.room==='imageToVideo' : !s.lowEnd;
     }
     const settingsOffsets=s.settings.stack.filter(id=>!['picker','adjust','history'].includes(id)).map(settings.offset);
-    const homeOffsets=s.launcherLayout==='B'?['allFeatures','allTabs','actions']:[];
+    const homeOffsets=s.launcherLayout==='B'?['allFeatures','allTabs','actions','recommendations',...catalog.homeFeeds.map(({id})=>'feed-'+id)]:[];
     const offsets = [...homeOffsets,...settingsOffsets,'camItems','camPatterns','camColors','camTabs','histPhoto','histVideo','histGroup','histMenu','histDetail','histLinks','panel','chat','feed','tiles','albums','photos','toolOffset','categories','finishes','colors','features',
       'result','swap','ratios','modes','choices','videoOptions','movieForm','photoUpload','repairTools','references','referenceGuide','art'];
     return ['muse','upgrade','installed','compare','playing','nativeResult','lowEnd','bodyAbs','restrictedReshape','subscribed'].every(k => typeof s[k] === 'boolean') &&
@@ -29273,7 +29273,7 @@ window.launcherController = function(data,screen,{go,render,selectPhoto,change,s
         if (getLayout().pad && l.tab==='history') archive.leave(l.archive);
         if (id==='agent') l.agent=firstChat(l,'dock');
         else {
-          if (id===l.tab && id==='home') delete s.scroll.feed;
+          if (id===l.tab && id==='home') { delete s.scroll.feed; delete s.scroll.recommendations; }
           if (id===l.tab && id==='aitool') return;
           if (id==='history') {
             archive.open(l);
@@ -33284,7 +33284,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
       const lobbyRoom=key==='lobby' && ['makeup','effects','aiTransfer'].includes(s.work?.input.room);
       if (key==='launcherLayout') {
         next.launcher={...s.launcher,all:false};
-        clear('feed','tiles','actions','allFeatures','allTabs','allCategory');
+        clear('feed','tiles','actions','allFeatures','allTabs','allCategory','recommendations',...data.homeFeeds.map(({id})=>'feed-'+id));
       }
       if (key==='lobby') {
         next.row='Beautify';
