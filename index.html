@@ -19240,6 +19240,26 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   & > button:first-child::after { content:none }
 }
 </style>
+  <style>#size-view { display:none }
+.size-view {
+  &,& body { position:fixed; inset:0; overflow:hidden; background:black; overscroll-behavior:none }
+  & body { --bar:0px; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-text-size-adjust:none }
+  & :is(input,textarea) { user-select:text; -webkit-user-select:text }
+  & .studio-bar,& #workspace > aside { display:none }
+  & #workspace { display:block; position:absolute; inset:0; height:auto; background:black }
+  & #canvas { position:absolute; inset:0 }
+  & #frame { left:var(--size-x); top:var(--size-y); transform-origin:0 0; transform:scale(var(--zoom)); padding:0; background:none; box-shadow:none }
+  & #size-view {
+    position:fixed; left:0; top:50%; translate:0 -50%; width:58px; scroll-margin-top:env(safe-area-inset-top);
+    display:flex; flex-direction:column; align-items:center; gap:10px; color:#aaa; font-size:12px; text-align:center;
+    & button { width:50px; height:44px; border-radius:10px }
+    & button[aria-pressed=true] { background:#333; color:white }
+  }
+  @media(orientation:portrait) {
+    & #size-view { inset:auto 0 4px; translate:none; width:auto; flex-direction:row; justify-content:center }
+  }
+}
+</style>
 </head>
 <body>
   <!-- Flutter ImageBtn applies the theme color to the source alpha channel. -->
@@ -30152,6 +30172,64 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
 </script>
   <div id="feedback" role="status"></div>
   <script>
+// ?view=duo shows only the Duo screen, at its physical size on an iPad.
+// Densities: apple.com/iphone-duo/specs (inner 2670 x 1878 at 430 ppi, outer
+// 1398 x 2034 at 460 ppi), support.apple.com/121456 (iPad mini 326 ppi, 2x).
+(() => {
+  const query=new URLSearchParams(location.search);
+  const touch=matchMedia('(pointer:coarse)').matches;
+  // Phones keep the phone app.
+  if (query.get('view')!=='duo' || innerWidth<=540 || (touch && Math.min(screen.width,screen.height)<600)) return;
+  const inches={951:2670/430, 669:1878/430, 466:1398/460};
+  // Every iPad mini is 326 ppi. Its short side is 744pt, or 768pt before 2021,
+  // which full-size iPads shared, so 768 needs ?ppi=326.
+  const density=Number(query.get('ppi')) || (Math.min(screen.width,screen.height)===744 ? 326 : 264);
+  const root=document.documentElement;
+  root.classList.add('size-view');
+  const meta=(name,content)=>{
+    const node=document.querySelector(`meta[name="${name}"]`) || document.head.appendChild(document.createElement('meta'));
+    node.name=name; node.content=content;
+  };
+  meta('viewport','width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
+  meta('apple-mobile-web-app-capable','yes');
+  meta('mobile-web-app-capable','yes');
+  meta('apple-mobile-web-app-status-bar-style','black-translucent');
+  meta('apple-mobile-web-app-title','Duo');
+  document.title='Duo';
+  let outer=query.get('device')==='466';
+  const bar=document.createElement('nav');
+  bar.id='size-view';
+  bar.innerHTML='<button data-outer="false">內螢幕</button><button data-outer="true">外螢幕</button><output></output>';
+  document.body.append(bar);
+  const device=()=>outer ? 466 : innerWidth>innerHeight ? 951 : 669;
+  const update=()=>window.YMKPhone.setDevice(device());
+  bar.onclick=event=>{
+    const button=event.target.closest('button');
+    if (!button) return;
+    outer=button.dataset.outer==='true';
+    update();
+  };
+  addEventListener('resize',update);
+  window.YMKSizeView={
+    device,
+    zoom(width,height) {
+      const actual=inches[width]*density/2/width;
+      const zoom=Math.min(actual,innerWidth/width,innerHeight/height);
+      // The status bar overlays a Home Screen page. Move below it when there is room.
+      const inset=parseFloat(getComputedStyle(bar).getPropertyValue('scroll-margin-top')) || 0;
+      const top=innerHeight-inset>=height*zoom ? inset : 0;
+      root.style.setProperty('--size-x',(innerWidth-width*zoom)/2+'px');
+      root.style.setProperty('--size-y',top+(innerHeight-top-height*zoom)/2+'px');
+      const percent=Math.floor(zoom/actual*100+.001);
+      bar.querySelector('output').textContent=percent>=100 ? '實際大小' : '實際的 '+percent+'%';
+      for (const button of bar.querySelectorAll('button')) button.setAttribute('aria-pressed',String((button.dataset.outer==='true')===outer));
+      return zoom;
+    }
+  };
+})();
+
+</script>
+  <script>
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);
@@ -30224,7 +30302,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     const replay=restoring===true;
     const w = mobile.matches ? innerWidth : preset;
     const h = mobile.matches ? $('#workspace').clientHeight : metrics.devices[preset];
-    const zoom=mobile.matches ? 1 : Math.min(1,(canvas.clientHeight-62)/(h+20),(canvas.clientWidth-48)/(w+20));
+    const zoom=mobile.matches ? 1 : window.YMKSizeView ? window.YMKSizeView.zoom(w,h) : Math.min(1,(canvas.clientHeight-62)/(h+20),(canvas.clientWidth-48)/(w+20));
     const {pad,duo,unit,native,flutter,flutterTablet,top,right=0,bottom,panelUnit,launcher:design,roomUnit=unit,cameraUnit=unit} = metrics.sizing(w,{auto:mobile.matches});
     mockScreen.querySelector('option[value="legacyWholeFace"]').hidden=!!duo;
     const wasDuo=frame.classList.contains('duo');
@@ -33176,9 +33254,10 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
   const query=new URLSearchParams(location.search);
   const mock=query.get('mock'), requested=query.get('device');
   if (mock===null && Object.hasOwn(metrics.devices,requested)) preset=Number(requested);
+  if (window.YMKSizeView) preset=window.YMKSizeView.device();
   if (mock && Object.hasOwn(data.mockScreens,mock) &&
       (requested===null || Object.hasOwn(metrics.devices,requested))) {
-    if (requested!==null) preset=Number(requested);
+    if (requested!==null && !window.YMKSizeView) preset=Number(requested);
     layout(true);
     inspect(mock);
   } else {
