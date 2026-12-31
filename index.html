@@ -220,7 +220,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 /* PhotoGroupsPickerCollectionViewCell.xib uses fixed 4pt label insets
    and a 16:3 label, independent of the thumbnail's aspect ratio. */
 .albums button { --label-height:calc((var(--albumWidth) - 8px) * 3 / 16); --label-gap:3px; width:var(--albumWidth); height:var(--albumHeight); text-align:left; font-size:var(--albumFont); display:flex; flex-direction:column; gap:var(--label-gap); white-space:nowrap; font-weight:400 }
-.albums button span { margin-inline:4px; width:calc(100% - 8px); line-height:var(--label-height); text-overflow:ellipsis; overflow:hidden }
+.albums button span { margin-inline:4px; width:calc(100% - 8px); height:var(--label-height); line-height:normal; text-overflow:ellipsis; overflow:hidden }
 .albums [aria-pressed=true] { font-weight:600 }
 .albums i { position:relative; border-radius:var(--albumRadius); overflow:hidden; width:100%; height:calc(100% - var(--label-gap) - var(--label-height)); background:black }
 .albums [aria-pressed=true] img { opacity:.55 }
@@ -908,6 +908,11 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .launch-grid section { display:grid; grid-template-columns:repeat(2,var(--side)); justify-content:center; gap:var(--panelGap); margin:0 calc(18 * var(--u)); padding:calc(10 * var(--u)) 0 }
 .launch-grid section:first-child { padding-top:calc(15 * var(--u)) }
 .launch-grid section + section { border-top:calc(.5 * var(--u)) solid #0000001a }
+/* The Fashion section's scroll anchor includes a rounded divider.
+   Offset only the captions. Preserve the designer's AI Shorts tile,
+   its hit target and the scroll position in both sections. */
+#frame:not(.duo,.ipad) .launch-sections:has([data-action="panel:Fashion"][aria-pressed=true]) + .launch-grid
+  button:not([data-action="launch:aiShorts"]) > span { translate:0 calc(-.75 * var(--u)) }
 .launch-grid button { width:var(--side); height:var(--side); position:relative; overflow:hidden; border-radius:calc(var(--side) * 10 / 155.5); background:#e0e0e0 }
 .launch-grid video { width:100%; height:100%; object-fit:cover }
 .launch-grid button > img { object-fit:contain; position:absolute; left:0; top:0; width:calc(38.25 * var(--u)); height:calc(13.5 * var(--u)) }
@@ -1629,8 +1634,18 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
       position:static; margin:0; flex:none; width:48px; height:50px; background:transparent
     }
     & button img { width:calc(30 * var(--u)) }
-    & .agent-wallet { margin:auto; height:48px; padding:0; gap:0; width:36px; font-size:calc(12 * var(--flutter)); flex-direction:column }
-    & .agent-wallet img { width:26px }
+    /* CreditSystemPanelView stacks a 20.p icon, 2pt gap and 12.p
+       counter. Reserve the whole line before sizing the icon so a
+       compact rail never paints the count over the Chats button. */
+    & .agent-wallet {
+      margin:auto; height:48px; width:36px; padding-block:var(--flutter); padding-inline:0;
+      font-size:calc(12 * var(--flutter)); line-height:round(nearest,2444em / 2048,1px);
+      gap:2px; flex-direction:column; justify-content:center
+    }
+    & .agent-wallet img {
+      width:calc(20 * var(--flutter));
+      height:calc(100% - 1lh - 2px); object-fit:contain
+    }
   }
   & .agent-top:has(.agent-wallet) {
     height:152px;
@@ -1640,7 +1655,11 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .duo.landscape #screen .launch-page:has(.agent-top):not(:has(+ .launch-chats)) .agent-top:has(.agent-wallet) {
   height:100px;
   & > button:first-child,& > button:last-child:not(:only-child) { height:50px }
-  & .agent-wallet { position:absolute; left:-6px; top:415px; width:72px; height:28px; flex-direction:row; justify-content:center; gap:3px }
+  & .agent-wallet {
+    position:absolute; left:-6px; top:415px; width:72px; height:28px;
+    flex-direction:row; justify-content:center; gap:calc(2 * var(--flutter));
+    & img { width:calc(20 * var(--flutter)); height:100% }
+  }
 }
 .duo .launch-chats { padding-right:0 }
 .duo .launch-chats section { width:calc(256 * var(--u)); max-width:100%; padding-right:var(--right) }
@@ -1660,6 +1679,23 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .ipad #screen .launcher:is(.history,.aitool) .launch-sections {
   align-items:center;
   & button { height:min(100%,calc(46px + 3 * var(--u))) }
+}
+
+/* The introduction's first line includes an emoji. Flutter reserves
+   the taller line before starting the second paragraph. Keep the divider
+   and quick actions anchored to the end of the body. */
+#frame:not(.duo-portrait,.duo.landscape) #screen .launch-chat {
+  & > h3 + p:first-of-type { padding-bottom:1px }
+  & .launch-suggestions { margin-top:calc(18 * var(--u) - 1px) }
+  & .launch-user + h3 + p { padding-bottom:1px }
+  &:not(.ipad.landscape *) .launch-suggestions + .launch-user { margin-top:calc(26 * var(--u) + 1px) }
+}
+#frame.duo-side:not(.landscape) #screen .launch-page:has(.agent-top) {
+  /* The attachment stays above the composer, including its 8.p gap. */
+  & .agent-photo + .launch-compose { margin-top:calc(8 * var(--u)) }
+  & .launch-chat { overflow-anchor:none }
+  & .launch-chat:not(:has(.launch-user)) .launch-suggestions { margin-top:calc(18 * var(--u)) }
+  &:not(:has(.agent-photo,.launch-user)) .launch-chat { padding-bottom:calc(13 * var(--u)) }
 }
 </style>
   <style>#navigation #history-scenario,#navigation #advance-history,#navigation #reset-history { font:inherit; padding:8px; width:100%; border:1px solid var(--edge); border-radius:10px; background:white }
@@ -1989,7 +2025,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 /* _AllEmptyState centers the entire recommendation group in landscape. */
 .duo.landscape .history .launch-empty { margin-block:auto; padding:0 }
 .duo-portrait #screen .launcher.history:not(.st-history) { padding-top:68px }
-.duo:is(.landscape,.duo-portrait) :is(.history,.hist-side) {
+.duo:is(.landscape,.duo-portrait,.revised-outer) :is(.history,.hist-side) {
   & .hist-filter { margin:12px 20px 0; height:30px }
   & .hist-options button { height:30px; line-height:round(nearest,1.193em,1px) }
   & .hist-chevron { height:20px }
@@ -2025,7 +2061,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 }
 /* HistoryPaneSelection applies to both inner postures. The split
    pane takes min(380, availableWidth * .46) in HistoryPaneBody. */
-.duo:is(.landscape,.duo-portrait) #screen .history .launch-sections {
+.duo:is(.landscape,.duo-portrait,.revised-outer) #screen .history .launch-sections {
   height:30px; margin:7px 20px 0; box-shadow:inset 0 -2px #f1f1f1;
   & button { font-size:15px; border-bottom-width:2px }
 }
@@ -2513,7 +2549,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 }
 #frame.duo-side:not(.landscape) .cam-photo nav { font-size:12px }
 #frame.duo .cam-clip-hint { font-size:calc(13.6 * 466px / 320) }
-.cam-photo nav img { width:calc(42 * var(--u)); margin:0 auto calc(7 * var(--u)); border-radius:50%; background:#f7f7f7; padding:calc(10 * var(--u)) }
+.cam-photo nav img { width:calc(42 * var(--u)); margin:0 auto calc(5 * var(--u)); border-radius:50%; background:#f7f7f7; padding:calc(10 * var(--u)) }
 .cam-photo footer { margin-top:calc(18 * var(--u)); gap:calc(16 * var(--u)) }
 .cam-photo footer button { display:flex; align-items:center; justify-content:center; gap:.5em; color:white; background:#424242; border-radius:99px; width:calc(110 * var(--u)); height:var(--cameraResult); font-size:calc(13.6 * var(--u)); font-weight:500 }
 .cam-photo footer button:last-child { background:#fc5486 }
@@ -2562,6 +2598,10 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   width:25%; height:var(--target); padding-top:calc((var(--target) - var(--art) - var(--label) - 1px) / 2);
   display:flex; flex-direction:column; align-items:center; text-shadow:inherit; font-weight:500; font-size:var(--cameraClipFont) }
 .cam-playback footer img { width:var(--art); margin-bottom:calc(var(--art) / 6 - 1px) }
+#frame:not(.duo,.ipad) .cam-playback footer button:not([data-action="cam:sound"]) img { margin-bottom:calc(var(--art) / 6) }
+/* The Sound asset has a taller canvas. Reserve the same square art
+   slot as Save so all four titles start on the same line. */
+#frame.duo .cam-playback footer [data-action="cam:sound"] img { height:var(--art); object-fit:contain }
 .cam-time { position:absolute; width:100%; top:var(--hit-top); height:32px; display:flex; justify-content:center; align-items:center; font-size:calc(12.399999618530273 * var(--u)); font-weight:700 }
 /* viewDidLoad uses the pre-layout 414pt storyboard frame (390-clipPlaying,
    playback11), while the player layer uses the actual width. ouW-mL-mKV, k1X-X5-ETc. */
@@ -2809,7 +2849,9 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 .ipad .cam-photo :is(nav,footer) { position:absolute; margin:0; transform:translateY(50%) }
 .ipad .cam-photo nav { bottom:calc(var(--bottom) + var(--footer) * .65); gap:0; font-size:calc(.15 * round(nearest,var(--footer) / 2,1px)) }
 .ipad .cam-photo nav button { height:calc(var(--footer) / 2); width:calc(var(--w) * 106 / 768) }
-.ipad .cam-photo nav img { width:60%; padding:15% }
+.ipad .cam-photo nav img { width:60%; padding:15%; margin-bottom:calc(-2 * var(--native)) }
+.ipad.landscape .cam-photo nav img { margin-bottom:calc(-.065 * var(--footer) / 2) }
+.ipad.landscape .cam-photo footer button { padding-bottom:2px }
 .ipad .cam-photo footer { bottom:calc(var(--bottom) + var(--footer) * .225); gap:calc(var(--w) * (.24 - 94 / 480)) }
 .ipad .cam-photo footer button { width:calc(var(--w) * 94 / 480); height:round(nearest,var(--cameraResult),1px); font-size:calc(.38 * round(nearest,var(--cameraResult),1px)) }
 
@@ -3291,7 +3333,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 [data-page=feedback] .st-feedback label + label { margin-top:20px }
 [data-page=feedback] .st-feedback aside { padding:5px 10px; margin-top:var(--step); display:grid; grid-auto-rows:minmax(22px,auto); align-items:center }
 /* SendFeedbackDefaultVisualStyle.updateLinkTextColor */
-[data-page=feedback] .st-feedback aside button { min-height:22px; color:#f23b77; text-decoration:underline }
+[data-page=feedback] .st-feedback aside button { min-height:22px; display:flex; align-items:flex-start; color:#f23b77; text-decoration:underline }
 .ipad [data-page=feedback] .st-feedback aside + label { margin-top:20px }
 [data-page=feedback] .st-feedback :is(input,textarea,.st-upload) { margin-top:5px; padding:0 14px; font:inherit; font-weight:400; height:var(--field-height) }
 .st-page[data-page=feedback] .st-feedback textarea { height:var(--description-height); padding:16px 18px }
@@ -4086,8 +4128,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
     padding-bottom:calc(round(up,51 * var(--short),1px) + var(--indicator) / 2 - 22px);
     & h2,& p,& small { line-height:round(up,2444em / 2048,1px / var(--display-scale,1)) }
     & h2 { font-size:calc(.036 * var(--w)) }
-    & p { font-size:calc(.025 * var(--w)); margin:16px round(up,24 * var(--short),1px) 20px;
-      min-height:calc(2 * round(up,2444em / 2048,1px / var(--display-scale,1))); display:grid; place-items:center }
+    & p { font-size:calc(.025 * var(--w)); margin:16px round(up,24 * var(--short),1px) 20px }
     & .st-preview-email { width:70%; height:90px; line-height:88px; font-size:22px }
     & > button:disabled { margin-top:24px; width:calc(.43 * var(--h)); height:80px; font-size:24px; border-radius:24px }
     & footer { width:calc(550 / 768 * 100%); padding-top:24px }
@@ -5216,6 +5257,28 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   & [data-action=apply] {
     margin-left:auto; width:calc(44 * var(--flutter)); height:calc(35 * var(--flutter));
     &:not(.ipad *) { align-self:flex-end }
+  }
+}
+
+/* The compact prompt shares its label and optional suffix on one line.
+   Match the Flutter inset without moving the input or its hit target. */
+#frame.duo-side:not(.landscape) #phone[data-phase=edit][data-room=textToImage] #screen {
+  & .image-prompt { padding-top:calc(8.5 * var(--flutter)) }
+  & .image-prompt input { margin-top:0 }
+  & .image-mode button { padding-bottom:1px }
+}
+/* NoStyleCell centers the icon, its 3.5.p gap and the caption together. */
+#frame.duo.flutter-tablet #phone[data-room=textToImage] #screen {
+  & .image-styles button:has(> span) {
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    line-height:1.2; gap:calc(3.5 * var(--flutter));
+    & span, & span img { width:calc(24 * var(--flutter)); height:calc(24 * var(--flutter)) }
+  }
+  &:is(.duo-portrait *) .image-categories button { padding-top:2px }
+  &:is(.landscape *) {
+    & .image-mode button { padding-bottom:4px }
+    & .model-bar .image-model { padding-bottom:2px }
+    & .generate-bar button.process { padding-bottom:2px }
   }
 }
 </style>
@@ -9456,7 +9519,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
       &[aria-pressed=true] { color:white; background:#f23b77 }
     }
   }
-  & .ft-add span { font-weight:400; color:#333 }
+  & .ft-add span { font-weight:400; color:#333; gap:.6em }
   & .ft-foot {
     box-sizing:border-box; padding-top:calc(3 * var(--u)); border:0;
     background:linear-gradient(#969696 .5px,white .5px);
@@ -10092,6 +10155,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
     letter-spacing:calc(.25px + var(--sfTracking,0px));
     &:is(.ipad *) { font-size:calc(11 * var(--flutter)); translate:calc(6 * var(--flutter)) 0 }
   }
+  &:is(.duo.landscape *) .ft-cells button small { padding-top:2px }
   &:is(.duo-portrait *) .ft-gender {
     --gender-scale:1.45px; left:22px; bottom:12px;
   }
@@ -10107,9 +10171,10 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
       box-shadow:inset 0 -1px #ccc;
       & button {
         translate:0 calc(1.2 * var(--flutter)); padding-top:var(--flutter);
+        &:not(.duo *,.ipad *) { padding-top:0; padding-bottom:var(--flutter) }
         &[aria-pressed=true] { clip-path:inset(0 calc(5 * var(--flutter)) 0 0 round 30px) }
       }
-      &:is(.ipad *) button { translate:0 calc(2.5 * var(--flutter)); padding-top:calc(6 * var(--flutter)) }
+      &:is(.ipad *) button { translate:0 calc(2.5 * var(--flutter)); padding-top:var(--flutter) }
     }
     &:is(.duo.landscape *) {
       gap:calc(5 * var(--flutter));
@@ -10560,6 +10625,22 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
       & button small { color:#15171f; font:400 calc(13 * var(--movie))/1.43 system-ui }
       & button.ft-add span { color:#333; font:400 calc(13 * var(--movie))/1.43 system-ui }
     }
+    /* Keep category hits and template backgrounds stationary while
+       distributing the extra leading around the caption. */
+    &:not(.duo *) {
+      & + .ft-cats button:not(.ipad *) { padding-bottom:calc(1.5 * var(--movie)) }
+      & ~ .ft-cells:not(.strip) {
+        & button small { padding-bottom:var(--movie) }
+        & button.ft-add span { gap:calc(12 * var(--movie)) }
+      }
+    }
+    /* The 1.43em title line already includes leading. Duo also
+       reserves a fixed caption area below the thumbnail. */
+    &:is(.duo *) ~ .ft-cells:not(.strip) button small {
+      padding-block:0;
+      &:is(.duo-portrait *) { bottom:calc(1.5 * var(--video-unit)) }
+      &:is(.landscape *) { bottom:calc(2 * var(--video-unit)) }
+    }
     /* AiTemplatePage uses CupertinoSystemText throughout the gallery. */
     & + .ft-cats button, & ~ .ft-cells:not(.strip) :is(button small,button.ft-add span) {
       font-variation-settings:"opsz" 14;
@@ -10789,6 +10870,20 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
 
 #frame #phone #screen .ft-transfer-guide section [data-action="flutter:info"] { font-weight:600 }
 #frame.duo-side:not(.landscape) #phone #screen .ft-outfit p em { font-weight:400 }
+
+/* AiPoseCustomPage uses a 14.p tab line on the compact cover and a
+   centered 18pt title in the inner landscape strip. Keep the grid fixed. */
+#frame.duo #phone[data-phase=edit][data-room=aiPose] #screen {
+  &:is(.duo-side:not(.landscape) *) .ft-cats button {
+    padding-block:0; height:calc(14 * var(--flutter)); line-height:calc(14 * var(--flutter));
+    margin-bottom:calc(3 * var(--flutter))
+  }
+  &:is(.landscape *) {
+    & .ft-cats button { padding-block:0; height:18px; line-height:18px; margin-bottom:6px }
+    & .ft-head strong { line-height:24px; margin-top:2px }
+  }
+  &:is(.landscape *,.duo-portrait *) .ft-add span { gap:.75em }
+}
 </style>
   <style>/* AI Shorts, iPhone. Every length is the Figma 320 value times --u. */
 .shorts { position:absolute; inset:0; z-index:3; background:#fff; color:#333; overflow:hidden; font-size:calc(12 * var(--u)); font-weight:400; line-height:1.17 }
@@ -11076,7 +11171,7 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   height:var(--barHeight); margin-top:calc(-26 * var(--native));
   padding-block:calc((var(--barHeight) - var(--toolHeight)) / 2); border:0; background:white;
 }
-.ipad .tools button { padding-top:calc(3 * var(--native)); gap:calc(2 * var(--native)); overflow:visible; font-weight:400 }
+.ipad .tools button { padding-top:calc(3 * var(--native)); gap:calc(3 * var(--native)); overflow:visible; font-weight:400 }
 .ipad .tools button > img { object-fit:contain }
 .ipad .categories {
   height:round(nearest,calc(65 * var(--native)),.5px); padding:0; align-items:center;
@@ -19459,6 +19554,221 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   & .launch-recent h3 { margin-left:20px }
 }
 </style>
+  <style>/* Closed Duo after RD's 2026-12-29 release (feat/duo-issues-1231). Every rule sits
+   under .revised-outer, so ?live keeps the layout the parity tests measure.
+   duo-outer-rail.js groups the commands and sets their position. */
+/* The older room rules nest up to five ids through :is(), hence the :not() ids. */
+#frame.revised-outer #phone #screen [data-rail]:not(#a,#b):not(#a):not(#a):not(#a) {
+  position:absolute; inset:auto; width:48px; min-width:0; min-height:0; margin:0; padding:0;
+  translate:none; transform:none; scale:none; z-index:4; opacity:1; flex:none;
+  display:grid; place-items:center; font-size:0; color:#222;
+  background:linear-gradient(160deg,#fff,#f8f8f9 56%,#fff); border:.5px solid #18182026; box-shadow:none; outline-offset:-3px;
+  &::after { content:none }
+  &::before { content:none }
+  & > :is(img,svg) { width:38px; height:38px; margin:0; translate:none; transform:none; position:static; max-width:none; object-fit:contain }
+  &[data-rail-glyph] {
+    & > * { display:none }
+    &::before {
+      content:''; display:block; position:static; inset:auto; width:28px; height:28px; margin:0; border:0; border-radius:0; box-shadow:none; outline:none;
+      translate:none; transform:none; opacity:1; filter:brightness(.15);
+      background:var(--rail-art) center/contain no-repeat;
+    }
+  }
+  &[data-rail-glyph=back] { --rail-art:var(--duo-back); &::before { width:25px; height:25px } }
+  &:is([data-rail-glyph=close],[data-rail-glyph=done],[data-rail-glyph=download])::before { width:36px; height:36px }
+  &[data-rail-glyph=close] { --rail-art:var(--duo-close) }
+  &[data-rail-glyph=done] { --rail-art:var(--duo-done) }
+  &[data-rail-glyph=download] { --rail-art:var(--duo-download) }
+  &[data-rail-glyph=photo] { --rail-art:var(--duo-photo) }
+  &[data-rail-glyph=history] { --rail-art:var(--duo-history) }
+  &:is([data-rail-glyph=undo],[data-rail-glyph=redo],[data-rail-glyph=reset])::before { width:36px; height:36px }
+  &[data-rail-glyph=undo] { --rail-art:var(--duo-undo) }
+  &[data-rail-glyph=redo] { --rail-art:var(--duo-redo) }
+  &[data-rail-glyph=reset] { --rail-art:var(--duo-reset) }
+  &:disabled { &::before { opacity:.35 } & > * { opacity:.35 } }
+  &[data-rail=solo] { border-radius:24px }
+  &[data-rail=top] { border-radius:24px 24px 0 0; border-bottom:0 }
+  &[data-rail=middle] { border-radius:0; border-block:0 }
+  &[data-rail=bottom] { border-radius:0 0 24px 24px; border-top:0 }
+  &[data-rail=apply] {
+    border:0; border-radius:50%; background:var(--accent);
+    &::before { filter:brightness(0) invert(1); opacity:1 }
+    &:disabled { background:color-mix(in srgb,var(--accent) 50%,white) }
+  }
+  &:is(strong) { font:500 11px/48px system-ui; color:#222 }
+  &:is([data-rail=trial],[data-rail=pill]) {
+    display:flex; flex-direction:row; align-items:center; justify-content:center; border:0; color:white; font:600 11px/1 system-ui; border-radius:14px; height:22px; width:82px;
+  }
+  &[data-rail=pill] { width:72px; height:26px }
+  &[data-rail=trial] { background:linear-gradient(90deg,#5cd8fc,#94a5ff 45%,#6480ff); font-size:12.5px }
+  &[data-rail=pill].trial { background:linear-gradient(90deg,#ffd21e,#ffb84d) }
+  &[data-rail=pill]:is(.ft-credit,.image-credits) { color:#222; background:#f3f3f4; gap:4px; & > * { width:18px; height:18px; display:block } }
+}
+/* The groups above replace the single capsules of the older rail. */
+#frame.revised-outer #phone #screen > :has(> [data-rail]):is(.confirm,.lobby-bar,.ft-head,.special-top):not(#a,#b):not(#a):not(#a):not(#a) {
+  background:none; box-shadow:none; border:0;
+  &::before, &::after { content:none }
+}
+/* The cover shows only the eraser under Apply. */
+#frame.revised-outer #phone[data-phase=edit] #screen > .beard-subject { display:none }
+
+/* Lobby: 74pt tool row and 50pt category row, FeatureEntryListView.duoOuterLobby.
+   Same fixed sizes as the inner lobby. The photo area runs to the top edge. */
+#frame.revised-outer #phone #screen:not(#a):not(#a):not(#a):has(> .tools:not(.classic)) {
+  --editor-top:0px;
+  & > .preview > .portrait { top:50%; translate:0 -50%; height:509px }
+  & > .preview { margin-top:0; box-shadow:none; background:#eaeaea }
+  & > .tools {
+    --u:1px; height:74px; padding:12px 3px; margin:0; flex:none;
+    & button { width:58px; height:50px; min-width:0; padding:0; font-size:9px; gap:4px; flex:none }
+    & button > img { width:30px; height:30px }
+    & .tool-name { line-height:normal }
+  }
+  & > .categories {
+    --u:1px; height:50px; padding:0 30px; margin:0 0 calc(-1 * var(--bottom)); border-top:.5px solid #00000014; gap:8px; justify-content:start; flex:none;
+    & > button { height:50px; padding:0 8px; font-size:11.5px }
+    & > button > span { line-height:normal }
+  }
+}
+#frame.revised-outer #phone #screen:not(#a):not(#a):not(#a) > .preview .photo-actions {
+  --unit:1px; --edge:16px; --side-padding:8px; background:#00000047;
+}
+/* The photo pill has one size in every room. */
+#frame.revised-outer #phone[data-phase]:not(#a) #screen:not(#a):not(#a):not(#a) > :is(.preview,.n-preview) {
+  & > .photo-actions {
+    left:auto; right:16px; top:16px; width:auto; min-width:0; height:33px; padding:0 8px; gap:2px; aspect-ratio:auto; background:#00000047; align-items:center;
+    & > button { width:23.5px; height:33px; margin:0; padding:0 }
+    & > button > img, & > button > svg { width:20px; height:20px }
+    & > button:only-child { width:17px }
+  }
+}
+/* Full-height photo in the rooms that keep the lobby's rail. */
+#frame.revised-outer #phone[data-phase]:is([data-room=retouch],[data-room=hairColor],[data-room=accessories],[data-room=autoImpression],[data-room=effects]):not(#a) #screen:not(#a):not(#a):not(#a) > .preview {
+  background:#eaeaea;
+  & > .portrait { top:0; height:100%; max-height:none; left:50%; translate:-50% 0 }
+}
+#frame.revised-outer #phone:is([data-room=hairColor],[data-room=accessories]):not(#a) #screen:not(#a):not(#a):not(#a) > .ft-menu {
+  height:74px; margin-bottom:calc(-1 * var(--bottom)); padding:0 0 0 14px; border-top:.5px solid #00000014; background:#fff;
+  & > button { width:30px; height:38.4px; margin:0 8px 0 0; background:#eee }
+  & > .features { padding-left:16px; gap:0;
+    & > button { width:58px; min-width:58px; height:50px; padding:0; font-size:9px; line-height:11px; gap:4px; & > img { width:30px; height:30px } } }
+}
+#frame.revised-outer #phone:is([data-room=retouch],[data-room=effects],[data-room=autoImpression]):not(#a) #screen:not(#a):not(#a):not(#a) > .n-category {
+  height:74px; margin-bottom:calc(-1 * var(--bottom)); border-top:.5px solid #00000014;
+  & > button { width:30px; height:38.4px }
+  & > .features { --cell-w:58px; --feature-size:9px; & > button { font-size:9px; width:58px; min-width:58px } & .n-category-name { font-size:9px } }
+}
+
+/* Hairstyle: 302pt photo with the style sheet right below it. */
+#frame.revised-outer #phone[data-phase=edit][data-room=aiHairstyle] {
+  &:not(#a):not(#a) { --image-top:0px; --image-height:302px }
+  & #screen:not(#a):not(#a):not(#a) {
+    & > .ft-preview { background:#eaeaea; &:not(:has(~ .ft-upload)) { background-color:#eaeaea } }
+    & > .ft-preview > .ft-dye { left:20px; top:257px; bottom:auto; & > button { width:75px; height:22px; font-size:11.3px } }
+    & > .ft-preview > [data-action=compare] { top:20px; right:20px; width:33px; height:33px }
+  }
+}
+#frame.revised-outer #phone[data-phase=edit][data-room=aiHairstyle] #screen:not(#a):not(#a):not(#a) > .ft-panel.tall:not(.folded,[style*="height"]) {
+  height:calc(var(--h) - 302px);
+  & > .ft-handle { height:24px; margin:4px 0 0 }
+  & > .ft-cats {
+    height:22px; padding:0 20px; gap:18px;
+    & > button { font-size:13px; padding:0 0 5px; min-width:0; width:auto }
+    & > button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent) }
+  }
+  & > .ft-cells {
+    grid-template-columns:repeat(4,77px); column-gap:10.4px; row-gap:8px; padding:38px 21px 51px;
+    & .ft-sex { left:0; top:7px; width:100%; height:20px; padding:0; gap:6px; justify-content:center; & > button { height:20px; font-size:12px; padding:0 8px; margin:0; line-height:20px; align-items:center } }
+    & > .ft-add > span:first-child { padding:0; font-size:12.5px; white-space:nowrap }
+    & > button { width:77px; height:124px; & > :is(img,span:first-child) { width:77px; height:95px } }
+    & > button > small { font:500 9.1px/11px system-ui }
+  }
+}
+
+/* Result page, DuoResultLayout(outer: true) in result_page_view.dart. The sizes are
+   the phone's base sizes in points: 330pt photo, one row of actions, five targets. */
+#frame.revised-outer #phone[data-phase=save] #screen:not(#a):not(#a):not(#a) > .saved.photo-result,
+#frame.revised-outer #phone #screen:not(#a):not(#a):not(#a) > .saved.hist-detail {
+  padding:0;
+  & > .result {
+    height:100%; padding:20px 0 34px 20px; gap:16px;
+    & > .card {
+      width:362px; max-width:none; margin:0; padding:16px 10px; border-radius:16px; background:#f7f7f7; gap:18px; flex:none;
+      & > .media { width:330px; height:330px; & > .portrait { height:330px; width:auto; border-radius:16px } }
+      & > .options {
+        display:flex; flex-wrap:nowrap; justify-content:center; gap:0; margin:0; padding:0; width:100%;
+        & > button { width:72px; min-width:0; flex:none; padding:0 1px; gap:4px; font-size:9px; line-height:11px; & > img { width:38px; height:38px; padding:7px } & > i { width:38px; height:38px; margin:0; padding:0; display:grid; place-items:center; & > img { width:24px; height:24px; margin:0; padding:0 } } }
+      }
+    }
+    & > .share {
+      width:362px; padding:0;
+      & > h3 { font-size:13px; line-height:16px; margin:0 0 8px }
+      & > div {
+        display:flex; flex-wrap:nowrap; justify-content:center; gap:16px;
+        & > button { width:43.5px; font-size:9px; line-height:11px; gap:4px; & > :is(img,i) { width:43.5px; height:43.5px; padding:9.75px; font-size:10px } }
+      }
+    }
+    & > .promos {
+      width:362px; margin:0; padding:0; gap:8px;
+      & > button {
+        width:100%; height:66px; padding:8px; border-radius:14px; gap:10px; font-size:9px; line-height:12px;
+        & > img { width:48px; height:48px; border-radius:11px }
+        & span { font-size:9px; line-height:12px }
+        & b { font-size:11px; line-height:14px }
+        & > em { font-size:9px; height:24px; min-width:44px; padding:0 10px; border-radius:12px }
+      }
+    }
+  }
+}
+
+/* AI Tools on the inner landscape: four tiles a row, _PageMetrics.fixedColumns in
+   launcher_ai_panel_page.dart. The safe width already excludes the rail. Portrait
+   keeps the phone-size tiles. */
+#frame.revised.landscape #phone #screen .aitool .launch-grid {
+  --columns:4; --innerGap:calc(466px * 6 / 480);
+  --tile:calc((var(--w) - var(--right) - 48 * var(--u) - 3 * var(--innerGap)) / 4); --side:var(--tile);
+  & section { margin-inline:calc(24 * var(--u)) }
+}
+
+/* Lips on the inner portrait: all four modes share the row, so OMBRE is reachable. */
+#frame.revised-picker.duo-portrait #phone[data-room=makeup]:not(#a) #screen:not(#a) > .modes {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0;
+  & > button { width:auto; margin:0 }
+}
+
+/* History. Settings and the crown share a capsule below the clock: x = 394 and
+   y = 172 on the outer screen (outer-20261229), beside the clock when the inner
+   screen is upright (Figma 22992:19803 and 20119). */
+.hist-shortcuts { display:none }
+#frame.duo:is(.revised,.revised-outer,.revised-picker) #screen .hist-shortcuts {
+  position:absolute; z-index:3; left:calc(var(--w) - 72px); top:172px; width:48px; padding:0; border-radius:24px; box-sizing:border-box;
+  display:flex; flex-direction:column; background:linear-gradient(160deg,#fff,#f8f8f9 56%,#fff); border:.5px solid #18182026;
+  & > button { width:47px; height:51px; padding:0; margin:0; display:grid; place-items:center; background:none; border:0; box-shadow:none }
+  & > button:only-child { height:47px }
+  & > button > img { width:28px; height:28px; object-fit:contain }
+  & > button > i { width:32px; height:32px; border-radius:50%; background:linear-gradient(90deg,#f23b77,#ff7aa8); display:grid; place-items:center; & > svg { width:20px; height:20px } }
+}
+#frame.duo.revised.landscape #screen .hist-shortcuts { top:122px }
+#frame.duo.revised-picker.duo-portrait #screen .hist-shortcuts {
+  left:auto; right:152px; top:24px; width:auto; height:48px; flex-direction:row;
+  & > button { width:51px; height:47px }
+}
+#frame.revised-outer #phone #screen :is(.history,.hist-detail,.hist-toast,.hist-report,.hist-dialog) { --u:1.2544px }
+#frame.revised-outer #screen .launcher.history:not(.st-history) { padding:21px 0 0; width:394px; max-width:none }
+#frame.revised-outer #phone #screen .history .hist-options button { font-size:14px }
+/* The pane of the inner landscape plays the selected video. */
+#frame.revised.landscape #screen .hist-cover-preview {
+  & .media > video { display:block; max-width:300px; height:300px; object-fit:contain; border-radius:15px; box-shadow:0 7.5px 15px #0003 }
+  & video::-webkit-media-controls { display:none !important }
+  & .hist-track { width:calc(100% - 40px); margin-inline:auto; box-sizing:border-box }
+}
+/* History results use the same 330pt photo and four-action row as a new result. */
+#frame.revised-outer #phone #screen:not(#a):not(#a):not(#a) > .saved.hist-detail {
+  --mediaHeight:330px; --mediaWidth:330px; --arrow-inset:1.5px;
+  & > .result > .card > .options > [data-action="hist:save"] > i > img { width:32px; height:32px }
+  & .hist-track { width:330px; grid-template-columns:22px 1fr 22px; gap:12px; padding:0; height:22px; margin:-4px auto; box-sizing:border-box }
+}
+</style>
   <style>#size-view,#size-handle { display:none }
 .size-view {
   &,& body { position:fixed; inset:0; overflow:hidden; background:black; overscroll-behavior:none }
@@ -23831,7 +24141,16 @@ function archiveView(data,{button,image,icon,pressed,extras,getLayout}) {
     return `<div class="launch-sections" ${inert}>${Object.keys(rows).map(id=>
       button('historyTab:'+id,id,id,pressed(type===id))).join('')}</div>`;
   }
-  function feed(s,fromSettings=false) {
+  // The Duo History tab keeps Settings and, without a plan, the crown in one capsule.
+  function shortcuts(s,fromSettings) {
+    const a=s.launcher.archive;
+    if (fromSettings || a.group || !getLayout().sheet) return '';
+    const crown=window.createSettings(data).pro(s.settings.account.plan)?'':
+      button('settings:open:store','Purchase subscription','<i><svg viewBox="0 0 20 20" fill="#fff" aria-hidden="true"><path d="M2.5 5.8 6 8.4 10 2.6l4 5.8 3.5-2.6-1.2 7.4H3.7z"/><rect x="3.4" y="15" width="13.2" height="2.6" rx="1.3"/></svg></i>');
+    return `<div class="hist-shortcuts" ${a.menu?'inert':''}>${button('settings:open:root','Settings',image(data.icons.settings))}${crown}</div>`;
+  }
+  function feed(s,fromSettings=false) { return list(s,fromSettings)+shortcuts(s,fromSettings); }
+  function list(s,fromSettings) {
     const l=s.launcher;
     const a=l.archive,m=store.model(l);
     const {type,filter}=m;
@@ -23863,6 +24182,12 @@ function archiveView(data,{button,image,icon,pressed,extras,getLayout}) {
       '<div class="hist-offline" role="status">'+notices.offline+'</div>' : '';
     return body(warning+header(a,m)+recordList({...a,preview:cover?.id},m)+toolbar+preview);
   }
+  // video_section.dart: VideoProgressTrack keeps the audio slot empty for
+  // the bundled silent clips. The decoder drives both the button and seek bar.
+  const track=()=>`<div class="hist-track">
+      ${btn('play','Play',icon('play'))}
+      <div><input type="range" aria-label="Video position" min="0" max="1" step="0.001" value="0" disabled></div>
+    </div>`;
   function panePreview(s,m,r) {
     const video=r.type==='Video';
     const action=(id,label,asset)=>btn('preview'+id+':'+r.id,label,image(asset)+label);
@@ -23871,8 +24196,10 @@ function archiveView(data,{button,image,icon,pressed,extras,getLayout}) {
     const controls=action('Save','Save',data.archive.actions.save)+
       (video?action('Edit','Edit Video',data.videoActions[1][1]):action('Edit','Edit Photo',data.resultActions[0][1]))+
       (!video && store.canExtend(s,r)?action('Animate','Animate',data.resultActions[2][1]):'');
+    // The final inner landscape plays the selected video in the pane itself.
+    const playable=video && !r.stillResult && getLayout().revised;
     return `<aside class="saved hist-cover-preview" aria-label="${caption(r)}">
-      <div class="card"><div class="media">${thumb(r)}${next}</div>
+      <div class="card"><div class="media" ${playable?'data-record="'+r.id+'"':''}>${playable?movie(r,true):thumb(r)}${next}</div>${playable?track():''}
         <div class="options">${controls}</div></div>${extras(s,video)}</aside>`;
   }
   function recordList(a,m) {
@@ -23901,12 +24228,6 @@ function archiveView(data,{button,image,icon,pressed,extras,getLayout}) {
     const playable=video && !r.stillResult;
     const [,width,height]=playable?[]:data.photos[video?r.cover:r.media];
     const media=playable?movie(r,true):`<div class="hist-photo" style="--aspect:${width/height}">${thumb(r)}</div>`;
-    // video_section.dart: VideoProgressTrack keeps the audio slot empty for
-    // the bundled silent clips. The decoder drives both the button and seek bar.
-    const track=playable?`<div class="hist-track">
-      ${btn('play','Play',icon('play'))}
-      <div><input type="range" aria-label="Video position" min="0" max="1" step="0.001" value="0" disabled></div>
-    </div>`:'';
     // The selected pane shares the very same group or video list, without
     // pushing a second navigation level or duplicating the Back action.
     const sideArchive={...a,group:''};
@@ -23916,7 +24237,7 @@ function archiveView(data,{button,image,icon,pressed,extras,getLayout}) {
       <div class="saved hist-detail${playable?' hist-playback':''}${s.settings.stack[1]==='history'?'':' hist-embedded'}">
       <div class="top">${btn('back','Back',image(data.resultBar.back))}<strong data-metric="historyTitle">${caption(r)}</strong>${button('home','Home',image(data.resultBar.home))}</div>
       <div class="result" data-scroll="histDetail">
-        <div class="card"><div class="media" data-record="${r.id}">${media}${arrows}${feedback}</div>${track}
+        <div class="card"><div class="media" data-record="${r.id}">${media}${arrows}${feedback}</div>${playable?track():''}
           <div class="options">${option('save','Save',assets.save)}${video?option('edit','Edit Video',data.videoActions[1][1]):option('edit','Edit Photo',data.resultActions[0][1])}${retry}${extend}</div>
         </div>${extras(s,video)}</div></div>`;
   }
@@ -24007,7 +24328,7 @@ function archiveAction(s,action,id,{data,render,launch,selectPhoto,toast,change}
     }
     return selectPhoto(r.original || r.media,target);
   }
-  const media='#screen .hist-detail .media video';
+  const media='#screen :is(.hist-detail,.hist-cover-preview) .media video';
   if (action==='play') {
     const video=document.querySelector(media);
     if (!(video instanceof HTMLVideoElement)) return;
@@ -24124,11 +24445,11 @@ if (typeof document!=='undefined') {
   // video_section.dart:154–169 pauses on background and waits for Play on return.
   document.addEventListener('visibilitychange',()=>{
     if (!document.hidden) return;
-    screen?.querySelectorAll('.hist-detail video,.video-tool video:not(.cam-film),.hist-peek video').forEach(video=>{ if (video instanceof HTMLVideoElement) video.pause(); });
+    screen?.querySelectorAll('.hist-detail video,.hist-cover-preview video,.video-tool video:not(.cam-film),.hist-peek video').forEach(video=>{ if (video instanceof HTMLVideoElement) video.pause(); });
   });
   for (const type of ['loadedmetadata','play','pause','timeupdate','seeked']) {
     screen?.addEventListener(type,({target})=>{
-      if (!(target instanceof HTMLVideoElement) || !target.matches('.hist-detail .media video')) return;
+      if (!(target instanceof HTMLVideoElement) || !target.matches(':is(.hist-detail,.hist-cover-preview) .media video')) return;
       if (type==='loadedmetadata' && target.videoHeight)
         target.style.setProperty('--aspect',String(target.videoWidth/target.videoHeight));
       syncHistoryPlayer(target);
@@ -25309,8 +25630,9 @@ function createSettings(data) {
     if (!stack.length) return true;
     const [,parent,child,last]=stack,page=current(p);
     // LauncherViewController.swift:1507–1515 opens a regular store over Home.
+    // The Duo History capsule carries the same crown.
     if (stack[0]==='store') {
-      if (s.launcherLayout!=='A' || pro(r.plan) || (stack.length===1?
+      if ((s.launcherLayout!=='A' && s.launcher.tab!=='history') || pro(r.plan) || (stack.length===1?
         !['restorePending','restoreEmpty','restoreFailure','restored','subscribed'].includes(p.dialog):
         parent!=='plans' || pro(p.account.plan))) return false;
     } else if (stack[0]!=='root') return false;
@@ -25321,7 +25643,7 @@ function createSettings(data) {
          ['share','promo','retouchVideo','enhanceVideo'].includes(s.sheet.split(':')[0])));
     }
     const avatarSheet=parent==='picker' && page==='picker' && r.edition!=='cn' && ['stock','video'].includes(s.sheet);
-    if (s.launcher.tab!=='home' || (s.sheet && !avatarSheet)) return false;
+    if (!['home','history'].includes(s.launcher.tab) || (s.sheet && !avatarSheet)) return false;
     if (page==='adjust') {
       if (s.phase!=='edit' || s.work?.input?.room!=='adjust' || s.work.fromResult ||
           s.work.panel?.history || s.camera?.stage!=='idle') return false;
@@ -25862,7 +26184,7 @@ function settingsController(data,screen,{icon,render,snapshot,change,getState,to
   function open(s,id) {
     const p=s.settings;
     if (id==='store') {
-      if (s.launcherLayout!=='A' || pro(p.account.plan) || p.stack.length) return;
+      if ((s.launcherLayout!=='A' && s.launcher.tab!=='history') || pro(p.account.plan) || p.stack.length) return;
       p.stack.push('store');
       id='plans';
     }
@@ -30530,6 +30852,99 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
 </script>
   <div id="feedback" role="status"></div>
   <script>
+// Side rail of the closed Duo, from RD's 2026-12-29 release (431da0fb) and its
+// measurements in outer-room-audit-20261229/index.md: 48pt glass circles at
+// x = 394 for Close and Apply, then the remaining commands in capsules.
+// The commands keep their elements and actions, only their place changes.
+window.YMKOuterRail=(()=>{
+  const X=394, SIZE=48, PITCH=52, GAP=12, NATIVE_TOP=174, FLUTTER_TOP=186;
+  const BARS='.lobby-bar,.confirm,.n-title,.n-abs-title,.special-top,.ft-head';
+  // Rooms drawn by Flutter start one group gap lower than the native ones.
+  const FLUTTER=new Set(['aiPose','faceSwap','age','aiRetake','aiStudio','aiSelfie','aiExpression','aiTransfer',
+    'aiHairstyle','hairRetouch','aiWardrobe','clothes','aiNail','removal','aiEnhance','textToImage','aiLighting',
+    'replace','aiExpansion','photoRepair','imageToVideo']);
+  const isClose=e=>['cancel','back','hist:back'].includes(e.dataset.action);
+  const isApply=e=>['Apply','Save'].includes(e.ariaLabel) || e.matches('.n-confirm > [data-action=generate],.ft-try-outfit,[data-action=configure]');
+  const ORDER=[/help|info/,/picker/,/selectSubject/,/history/,/undo/i,/redo/i,/reset|clear/,/regenerate/];
+  const rank=e=>{
+    const at=ORDER.findIndex(test=>test.test(e.dataset.action || ''));
+    return at<0 ? ORDER.length : at;
+  };
+  const glyphOf=e=>{
+    const action=e.dataset.action || '';
+    if (isClose(e)) return e.closest('.lobby-bar,.ft-select,.saved') ? 'back' : 'close';
+    if (isApply(e)) return e.ariaLabel==='Save' ? 'download' : 'done';
+    if (/^picker/.test(action) && !e.closest('.lobby-bar')) return 'photo';
+    if (/history/.test(action)) return 'history';
+    if (/undo/i.test(action)) return 'undo';
+    if (/redo/i.test(action)) return 'redo';
+    if (/^(reset|clear)$/.test(action)) return 'reset';
+    return '';
+  };
+  function clear(screen) {
+    for (const e of screen.querySelectorAll('[data-rail]')) {
+      delete e.dataset.rail; delete e.dataset.railGlyph;
+      for (const name of ['left','top','height']) e.style.removeProperty(name);
+    }
+  }
+  function layout(frame,phone,screen) {
+    clear(screen);
+    const saved=phone.dataset.phase==='save' || !!screen.querySelector(':scope > .saved.hist-detail');
+    if (!frame.classList.contains('revised-outer') || !(saved || ['edit','lip'].includes(phone.dataset.phase))) return;
+    const box=()=>phone.getBoundingClientRect();
+    const unit=phone.offsetWidth/box().width;
+    const found=[...screen.querySelectorAll('button,.confirm > strong')].filter(e=>{
+      if (e.closest(BARS)?.parentElement!==screen || e.closest('.strip,.veil,[role=dialog]')) return false;
+      if (e.matches('.process,.n-protect')) return false;
+      const r=e.getBoundingClientRect(), x=(r.left+r.width/2-box().left)*unit;
+      return r.width>0 && (x>=388 || (phone.dataset.room==='cropRotate' && e.closest('.n-confirm')));
+    });
+    if (saved) found.push(...screen.querySelectorAll(':scope > .saved > .top > button'));
+    if (!found.length) return;
+    const place=(e,kind,x,y,height)=>{
+      e.dataset.rail=kind;
+      e.style.left=e.style.top='0px';
+      if (height) e.style.height=height+'px';
+      const r=e.getBoundingClientRect();
+      e.style.left=x-(r.left-box().left)*unit+'px';
+      e.style.top=y-(r.top-box().top)*unit+'px';
+    };
+    const pills=found.filter(e=>e.matches('.reshape-trial,.trial,.ft-credit,.image-credits'));
+    const items=found.filter(e=>!pills.includes(e));
+    const lobby=items.some(e=>e.closest('.lobby-bar'));
+    const rest=items.filter(e=>!isClose(e) && !isApply(e)).sort((a,b)=>rank(a)-rank(b));
+    const groups=[items.filter(isClose),items.filter(isApply)];
+    // Back and Home are two separate circles on the result page.
+    if (lobby) groups.push(rest.filter(e=>rank(e)<4),rest.filter(e=>rank(e)>=4));
+    else groups.push(rest);
+    // Native two-command groups use 56pt cells, the others 48pt plus 4pt gaps.
+    const flutter=saved || FLUTTER.has(phone.dataset.room);
+    const wide=['slim','background'].includes(phone.dataset.room);
+    let top=flutter ? FLUTTER_TOP : NATIVE_TOP;
+    for (const group of groups.filter(g=>g.length)) {
+      const last=group.length-1;
+      const tall=wide && last===1;
+      const total=tall ? 112 : last*PITCH+SIZE;
+      group.forEach((e,i)=>{
+        const start=tall ? i*56 : i ? i*PITCH-2 : 0;
+        const end=tall ? start+56 : i===last ? total : (i+1)*PITCH-2;
+        const kind=isApply(e) ? 'apply' : !last ? 'solo' : i===0 ? 'top' : i===last ? 'bottom' : 'middle';
+        const glyph=glyphOf(e);
+        if (glyph) e.dataset.railGlyph=glyph;
+        place(e,kind,X,top+start,end-start);
+      });
+      top+=total+GAP;
+    }
+    for (const pill of pills) {
+      if (pill.matches('.reshape-trial')) place(pill,'trial',16,21);
+      else place(pill,'pill',382,607);
+    }
+  }
+  return {layout};
+})();
+
+</script>
+  <script>
 // The page on a phone. In a full-screen web view (the in-house PF App Prototype
 // app, or a Home Screen page) nothing keeps the page clear of the clock and the
 // home indicator, so it applies the insets itself. That app also hides the iOS
@@ -31005,7 +31420,15 @@ window.YMKRuler={
       // UILabel keeps the unscaled line box and shrinks the painted text.
       // The share cell's minimumScaleFactor is 1 / 9.5. Changing font-size
       // here would re-run SF optical sizing and move the baseline.
-      if (available>0 && natural>available) text.style.scale=String(Math.max(1/9.5,available/natural));
+      // baselineAdjustment = alignBaselines. Keep the ascent fixed as
+      // the glyphs shrink to the available share cell width.
+      text.style.transformOrigin='';
+      if (available>0 && natural>available) {
+        const style=getComputedStyle(text);
+        const ascent=parseFloat(style.lineHeight)/2+parseFloat(style.fontSize)*(1950-494)/4096;
+        text.style.transformOrigin='center '+ascent+'px';
+        text.style.scale=String(Math.max(1/9.5,available/natural));
+      }
     }
   }
   // ContentCell's AutoSizeText uses integral font steps inside the 2.p
@@ -31093,7 +31516,9 @@ window.YMKRuler={
     const dialog=screen.querySelector('.hist-dialog');
     const premium=screen.querySelector('.st-offer.free strong');
     const studio=phone.dataset.room==='aiStudio'&&!frame.classList.contains('duo');
-    if(!dialog&&!premium&&!studio)return;
+    const chat=screen.querySelector('.launch-chat');
+    const message=screen.querySelector('#generation-message');
+    if(!dialog&&!premium&&!studio&&!chat&&!message)return;
     const scale=screen.getBoundingClientRect().width/width;
     if(!scale)return;
     const marker=document.createElement('i');
@@ -31111,6 +31536,12 @@ window.YMKRuler={
     if(dialog)for(const label of dialog.querySelectorAll('strong,p > span,button > span')){
       const ascent=label.matches('p > span')?1.4*1950/2444:1950/2048;
       align(label,size(label)*ascent);
+    }
+    if(message)align(message,parseFloat(getComputedStyle(message).paddingTop)+size(message)*1.4*1950/2444);
+    // TextWithDotAnimation uses an 18.p line for 13.5.p text. Its
+    // ascent follows the proportional height, including wrapped lines.
+    if(chat)for(const line of chat.querySelectorAll(':scope > p')){
+      align(line,size(line)*4/3*1950/2444);
     }
     // SettingsPremiumCard keeps its original strut on iPhone even
     // though the free title is drawn at 94% of the design size.
@@ -31140,6 +31571,7 @@ window.YMKRuler={
     fitCategoryNames();
     fitLobbyNames();
     if (s.settings.stack.length) settings.fitText();
+    window.YMKOuterRail.layout(frame,phone,screen);
     alignPreview();
     restoreScroll();
     if (['cropRotate','aiExpansion'].includes(s.work?.input.room)) paint();
@@ -31438,6 +31870,18 @@ window.YMKRuler={
         continue;
       }
       el[axis] = offset;
+      if(el.dataset.scroll==='chat'&&s.scroll.chat==null){
+        // The welcome page can mount before its inline icons decode.
+        // Keep the initial bottom anchor only until the user scrolls.
+        const start=el.scrollTop;
+        const images=[...el.querySelectorAll('img')].filter(img=>!img.complete);
+        if(images.length)Promise.allSettled(images.map(img=>img.decode())).then(()=>{
+          if(el.isConnected&&el.scrollTop===start&&s.scroll.chat==null){
+            el.scrollTop=el.scrollHeight;
+            clamped.set(el,el.scrollTop);
+          }
+        });
+      }
       if (el.dataset.scroll==='feed') {
         const actions=el.querySelector(':scope > .actions');
         if (actions) {
@@ -31755,6 +32199,7 @@ window.YMKRuler={
     timer=camera.bind(s);
     const pending=settings.bind(s,reason);
     if (s.phase==='home') timer=s.settings.stack.length?pending:launcher.bind(s);
+    window.YMKOuterRail.layout(frame,phone,screen);
     alignPreview();
     paint();
     restoreScroll();
