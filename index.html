@@ -1286,13 +1286,17 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
   inset:var(--header) var(--end) 0 var(--start); border-radius:var(--corner)
 }
 .duo .launch-banner :is(img,video) { height:100% }
-.duo .launch-banner::after { height:72px }
+.duo .launch-banner::after { height:72px; backdrop-filter:blur(6px) }
 /* Figma 22992:22542 (open landscape), 22992:22175 (open portrait) and
    22992:21784 (outer): one fixed caption on all three Duo screens. The app
    still sizes it by the window width (Maruko told RD, 2026-12-31). */
 .duo .campaign::after {
   inset-inline:var(--start) var(--end); height:72px;
-  background:linear-gradient(#fff0,#fff 70%)
+  border-radius:0 0 var(--corner) var(--corner); background:linear-gradient(#fff0,#ffffffb3)
+}
+.duo .campaign::before {
+  content:""; position:absolute; z-index:1; inset:var(--header) var(--end) 0 var(--start); pointer-events:none;
+  border-radius:var(--corner); box-shadow:inset 0 0 0 min(1px,var(--corner)) #00000014
 }
 .duo .launch-dots { --u:1px; left:calc(var(--start) + 15px); bottom:15px }
 .duo .launch-try { inset:auto 15px 15px; gap:10px; align-items:flex-end; color:#212127 }
@@ -19257,6 +19261,24 @@ h1 { font-size:16px; border-left:1px solid #dedde1; padding-left:16px; margin:0 
     & > button { width:var(--photo); height:var(--photo) }
   }
 }
+
+/* Revised closed Duo home, Figma 22992:21784. LauncherOuterLayout: a 68pt header,
+   250pt artwork from 20pt to the rail and five fixed columns. Launcher A keeps its layout. */
+#frame.revised-outer .launcher.home:has(.campaign) {
+  & .campaign { --header:68px; --start:20px; --corner:20px }
+  & .brand { top:20px; left:26px }
+  & .brand > img { width:calc(38px * 145 / 28); height:38px }
+  & .feed > .actions { margin-top:16px; padding:0 0 16px 20px; justify-content:start }
+  & .actions span br { display:none }
+  & .tiles { justify-content:start; padding:4px 5px 20px 25px }
+  & .launch-feed {
+    --u:1px;
+    & h3 { margin-inline:20px }
+    & .strip { padding-inline:20px }
+    & figcaption { font-size:calc(10.4 * var(--u)); line-height:calc(11.7 * var(--u)) }
+  }
+  & .launch-apps h3 { font-size:15.6px }
+}
 </style>
   <style>#size-view { display:none }
 .size-view {
@@ -20880,6 +20902,8 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
     const {pad,duo,right=0,native,flutter,flutterTablet,top,bottom:safeBottom,unit:s,launcher:design,roomUnit=s,cameraUnit=native,panelUnit} = sizing(width,context);
     const {gridWidth = width-right, toolContainerHeight = Infinity} = context;
     const inner = duo && duo!=='outer', split = duo==='landscape';
+    // LauncherOuterLayout: the closed Duo has its own fixed home. ?live keeps the measured one.
+    const closed = duo==='outer' && typeof location==='object' && !new URLSearchParams(location.search).has('live');
     const launcherWidth = split ? (width-right)/2-4 : width-right;
     if (![width, gridWidth, height ?? width].every(n => Number.isFinite(n) && n > 0) ||
         !(toolContainerHeight === Infinity || (Number.isFinite(toolContainerHeight) && toolContainerHeight >= 0)))
@@ -20969,10 +20993,10 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
       add('home','tileRowGap','功能格列距',row,10.1,tiles+'120',tileRule,legacyScale);
       add('home','tileFont','功能格字級',font,cellHeight*.1532,component+'Launcher/LauncherTileCell.m:141–143','格高對齊像素 × 0.1532',n=>nearest(legacyScale(cellHeight))*n/cellHeight);
     } else {
-      if (inner) {
-        const inset = split ? 20 : 40;
+      if (inner || closed) {
+        const inset = split || closed ? 20 : 40;
         const available = launcherWidth-inset;
-        add('home','bannerHeight','橫幅高度','height',split?328:444,launcher+'228–230','固定 pt',n=>n);
+        add('home','bannerHeight','橫幅高度','height',closed?318:split?328:444,launcher+'228–230','固定 pt',n=>n);
         add('home','actionWidth','主按鈕寬度','width',142,action+'106–109,281–284',
           '（入口寬 '+launcherWidth+' − 側距 '+inset+' − 按鈕間距）÷ 2 × 原值 / 142',
           n=>(available-(overrides.actionGap ?? 6))/2*n/142);
@@ -20992,14 +21016,16 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
         add('home', 'actionGap', '按鈕間距', gap, 6, action + '110', homeRule, designScale);
         add('home', 'actionFont', '按鈕字級', font, 13.5, action + '113–117', '× t，Medium，可能自動縮字', n => n * t);
       }
-      const tileWidth = add('home', 'tileWidth', '功能格寬度', 'width', 57, tile + '95–101', '× c，對齊至最接近的實體像素', n => nearest(n * c));
-      add('home', 'tileHeight', '功能格高度', 'height', 70, tile + '123–126', '× c', n => duo==='outer' && density ? Math.ceil(n*c*density)/density : n*c);
-      const columns = split ? 5 : 8;
-      add('home', 'tileGap', '功能格欄距', gap, 3, tile + '106–110,122', inner ? '剩餘寬度均分，最小 3 pt' : '× c',
-        n => inner ? Math.max(n,(launcherWidth-(split?34:46)-columns*tileWidth)/(columns-1)) : n*c);
-      add('home', 'tileRowGap', '功能格列距', row, inner ? 14 : 8, tile + '123', '× c', n => n * c);
-      add('home', 'tileFont', '功能格字級', font, pad ? 55*.124 : 8.55, component + 'Launcher/LauncherTileCellNew.m:136–153',
-        pad ? '× 短邊 / 480，Medium' : '× min(s, 格寬 / 57)，格寬為 0 時 × s，Semibold', n => n * (pad ? design : tileWidth > 0 ? Math.min(duo ? design : s, tileWidth / 57) : s));
+      const fixed = n => n;
+      const tileWidth = closed ? add('home', 'tileWidth', '功能格寬度', 'width', 56.8, tile + '165–189', '固定 pt', fixed) :
+        add('home', 'tileWidth', '功能格寬度', 'width', 57, tile + '95–101', '× c，對齊至最接近的實體像素', n => nearest(n * c));
+      add('home', 'tileHeight', '功能格高度', 'height', 70, tile + '123–126', closed ? '固定 pt' : '× c', closed ? fixed : n => duo==='outer' && density ? Math.ceil(n*c*density)/density : n*c);
+      const columns = split || closed ? 5 : 8;
+      add('home', 'tileGap', '功能格欄距', gap, 3, tile + '106–110,122', inner || closed ? '剩餘寬度均分，最小 3 pt' : '× c',
+        n => inner || closed ? Math.max(n,(launcherWidth-(closed?30:split?34:46)-columns*tileWidth)/(columns-1)) : n*c);
+      add('home', 'tileRowGap', '功能格列距', row, inner || closed ? 14 : 8, tile + '123', closed ? '固定 pt' : '× c', closed ? fixed : n => n * c);
+      add('home', 'tileFont', '功能格字級', font, pad ? 55*.124 : closed ? 8.5 : 8.55, component + 'Launcher/LauncherTileCellNew.m:136–153',
+        closed ? '固定 pt' : pad ? '× 短邊 / 480，Medium' : '× min(s, 格寬 / 57)，格寬為 0 時 × s，Semibold', closed ? fixed : n => n * (pad ? design : tileWidth > 0 ? Math.min(duo ? design : s, tileWidth / 57) : s));
     }
 
     if (duo) {
@@ -30538,6 +30564,7 @@ window.createViews = function(data,getLayout=()=>({pad:false}),pickerOptions=(s,
     frame.classList.toggle('duo-portrait',duo==='portrait');
     frame.classList.toggle('landscape',!!(pad || duo) && width > height);
     frame.classList.toggle('revised',duo==='landscape' && !live);
+    frame.classList.toggle('revised-outer',duo==='outer' && !live);
     frame.classList.toggle('revised-picker',(duo==='landscape' || duo==='portrait') && !live);
     frame.classList.toggle('compact',compact);
     frame.classList.toggle('island',island);
